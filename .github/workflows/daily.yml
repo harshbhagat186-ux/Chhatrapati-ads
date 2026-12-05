@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: index
@@ -107,3 +108,8 @@ jobs:
           git commit -m "Ads for $DAY"
           git pull --rebase origin main
           git push origin HEAD:main
+      - name: Update the iPhone web app
+        if: env.SKIP != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main || echo "web app rebuild not started"
