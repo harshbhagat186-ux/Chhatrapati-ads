@@ -18,8 +18,17 @@ async function main() {
   await page.evaluate((d) => window.render(d), spec);
   await page.evaluate(() => document.fonts.ready);
 
+  // The photo is the settled poster. Entrance animations are removed entirely instead of seeked to their
+  // end: on 2026-12-05 a GitHub runner captured a seeked clip-path wipe half-way, hiding the shop panel.
   await page.evaluate((t) => window.seek(t), PHOTO_AT_MS);
+  await page.evaluate(() => {
+    window.__held = document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity);
+    window.__held.forEach((a) => a.cancel());
+  });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.screenshot({ path: photo, type: 'jpeg', quality: 95 });
+  await page.evaluate(() => { window.__held.forEach((a) => a.pause()); window.seek(0); });   // bring them back for the reel
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
   if (reel) {
     const total = Math.round(Number(seconds) * FPS);

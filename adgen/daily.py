@@ -4,7 +4,7 @@ Usage: python3 daily.py [YYYY-MM-DD] [out_dir] [--afternoon | --evening | --spec
 --special makes only the day's special banner (photo10/reel10, landscape).
 --afternoon / --evening make that greeting instead (numbered from 11 / 21 so they sit after the morning files).
 Writes <out_dir>/<date>/ with 1080x1920 photos and 8 s animated reels with music, in Gujarati, Hindi and English.
-Needs node + playwright (Chromium) and ffmpeg; the design lives in template.html and changes every day (see DESIGN).
+Needs node + playwright (Chromium), ffmpeg, numpy and scipy; the design lives in poster.html and changes every day (see DESIGN).
 """
 import json, subprocess, sys
 from datetime import datetime, timedelta, timezone
@@ -15,20 +15,28 @@ from shop import BANK, LANDLINES, MOBILES, SHOP
 
 HERE = Path(__file__).resolve().parent
 LANGS = [("gu", "gujarati"), ("hi", "hindi"), ("en", "english")]
-# template.html builds each poster from these independent design choices. Every choice moves on each day
-# by a step that is coprime with its count, so tomorrow differs from today in all of them, the three
-# languages of one day differ from each other, and the combination doesn't repeat for years.
+# poster.html (redesigned 2026-12-05) builds each poster from these choices. "family" is the design collection
+# (velvet, marble, arch, pop, festive, glass): it moves one step a day and two per language, so the three
+# languages of a day use three different collections and tomorrow uses the other three. The rest
+# (palette, font, hero art, camera move) shift too, so the same collection looks different each time it returns.
 DESIGN = {  # name: (number of options, step per day, step per language)
-    "layout": (7, 1, 2), "palette": (16, 5, 6), "bg": (10, 3, 4), "font": (8, 3, 1), "fx": (4, 1, 1),
-    "hero": (6, 1, 2), "header": (3, 1, 1), "panel": (4, 3, 1), "anim": (6, 5, 2),
+    "family": (6, 1, 2), "palette": (4, 1, 1), "font": (2, 1, 1), "hero": (3, 1, 1), "motion": (3, 2, 1),
 }
 
 
 def design(day, li):
     o = day.toordinal()
-    # The layout count (7) matches the week, so it also shifts 3 places each week to avoid a weekly repeat.
-    return {k: (o * step + li * lang + (o // n) * 3 * (k == "layout")) % n for k, (n, step, lang) in DESIGN.items()}
-REEL_SECONDS = 8
+    # Palette and font also shift with the week so a collection never comes back in the same colours.
+    return {k: (o * step + li * lang + (o // 6) * (k != "family")) % n for k, (n, step, lang) in DESIGN.items()}
+
+
+def music_for(day, n):
+    """Each reel gets its own music: a style that differs between the languages of a day and from yesterday."""
+    o = day.toordinal()
+    return music.STYLES[(o * 3 + n) % len(music.STYLES)], o * 31 + n
+REEL_SECONDS = 10
+# Harsh asked on 2026-12-05 to take GST and bank details off the ads; set True to show the bank line again.
+SHOW_BANK = False
 
 
 # On-request greetings for later in the day: titles, English subtitle, decoration, first file number.
@@ -63,8 +71,10 @@ def plan(day):
     return fest + [f for f in cal["festivals"] if f["date"] in soon]
 
 
-def render(spec, photo, reel, wav):
+def render(spec, photo, reel, wav, music_key=None):
     """Photo + animated reel via headless Chromium (render.js), plus the reel's poster frame for the app."""
+    if music_key:   # this reel's own track
+        music.write(REEL_SECONDS, wav, seed=music_key[1], style=music_key[0])
     spec_file = photo.with_suffix(".json")
     spec_file.write_text(json.dumps(spec, ensure_ascii=False))
     subprocess.run(["node", str(HERE / "render.js"), str(spec_file), str(photo), str(reel), str(wav), str(REEL_SECONDS)], check=True)
@@ -84,9 +94,9 @@ def special(day, out, wav):
     spec = {"template": "special.html", "size": [1920, 1080], "lang": lang,
             "design": {"look": o % 6, "font": (o // 3) % 3, "flip": o % 2},
             "greeting": f"{title}  •  {d.day:02d} · {d.strftime('%B').upper()} · {d.year}",
-            "shop": SHOP[lang], "mobiles": MOBILES, "landlines": LANDLINES, "bank": BANK, "seed": o}
+            "shop": SHOP[lang], "mobiles": MOBILES, "landlines": LANDLINES, "bank": BANK, "show_bank": SHOW_BANK, "seed": o}
     photo = out / f"photo10-special-banner-{lname}.jpg"
-    render(spec, photo, out / f"reel10-special-banner-{lname}.mp4", wav)
+    render(spec, photo, out / f"reel10-special-banner-{lname}.mp4", wav, music_for(d, 9))
     print(photo)
 
 
@@ -98,12 +108,11 @@ def main():
     out = Path(args[1] if len(args) > 1 else "out") / day
     out.mkdir(parents=True, exist_ok=True)
     wav = out / "music.wav"
-    music.write(REEL_SECONDS, wav, seed=int(day.replace("-", "")) + (SLOTS[slot][4] if slot else 0))
     n = SLOTS[slot][4] if slot else 0
     if not slot:
         special(day, out, wav)
     if "--special" in sys.argv:   # only the special banner (e.g. to add it to a day already made)
-        wav.unlink()
+        wav.unlink(missing_ok=True)
         return
     for entry in (slot_plan(day, slot) if slot else plan(day)):
         for li, (lang, lname) in enumerate(LANGS):
@@ -112,15 +121,15 @@ def main():
             # English pages keep their texts under "en_page" ("en" is the English subtitle of the other pages).
             text = entry["en_page"] if lang == "en" else entry[lang]
             g = design(datetime.strptime(day, "%Y-%m-%d"), li + 3 * ((n - 1) // 3))
-            spec = {"lang": lang, "design": g, "title": text["title"], "en": text.get("subtitle", entry["en"]), "lines": text["lines"],
+            spec = {"template": "poster.html", "lang": lang, "design": g, "title": text["title"], "en": text.get("subtitle", entry["en"]), "lines": text["lines"],
                     "offer": text.get("offer", ""), "decor": entry["decor"],
                     "date_label": f"{when.day:02d} · {when.strftime('%B').upper()} · {when.year}",
-                    "shop": SHOP[lang], "mobiles": MOBILES, "landlines": LANDLINES, "labels": {"office": "Ph."},
-                    "bank": BANK, "seed": n + int(day.replace("-", "")) % 1000}
+                    "shop": SHOP[lang], "mobiles": MOBILES, "landlines": LANDLINES,
+                    "bank": BANK, "show_bank": SHOW_BANK, "seed": n + int(day.replace("-", "")) % 1000}
             photo = out / f"photo{n:02d}-{entry['slug']}-{lname}.jpg"
-            render(spec, photo, out / f"reel{n:02d}-{entry['slug']}-{lname}.mp4", wav)
+            render(spec, photo, out / f"reel{n:02d}-{entry['slug']}-{lname}.mp4", wav, music_for(datetime.strptime(day, "%Y-%m-%d"), n))
             print(photo)
-    wav.unlink()
+    wav.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
