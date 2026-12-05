@@ -1,0 +1,51 @@
+name: Web app (iPhone link)
+
+# Publishes the iPhone web app to GitHub Pages: https://harshbhagat186-ux.github.io/Chhatrapati-ads/
+# Rebuilt whenever index.json changes (index.yml starts this workflow) or the web app changes.
+# Needs Settings → Pages → Source: "GitHub Actions" (one-time).
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "tools/make_site.py", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "40 3 * * *"   # 9:10 AM India, in case a start from index.yml was missed
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the newest index.json
+        run: git fetch --depth=1 origin main && git show origin/main:index.json > index.json
+      - uses: actions/cache@v4
+        with:
+          path: .site-cache
+          key: site-media-${{ github.run_id }}
+          restore-keys: site-media-
+      - name: Build the site
+        run: |
+          pip install -q pillow
+          python3 tools/make_site.py index.json web _site .site-cache
+          du -sh _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

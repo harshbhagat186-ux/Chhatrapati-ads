@@ -15,6 +15,12 @@ that shows them.
   "today's ads are ready" notification. `.github/workflows/build-apk.yml` builds the APK on every change
   under `app/` and publishes it to the release tagged `app`; the app shows a banner when a newer build exists.
 
+- **iPhone web app** (`web/`): https://harshbhagat186-ux.github.io/Chhatrapati-ads/ , the same list by date with Full HD
+  **Save** and **Share** (iPhone share sheet: WhatsApp, Save Image / Save Video to Photos). Open it in Safari, tap Share,
+  then "Add to Home Screen" to use it like an app. `.github/workflows/pages.yml` builds it with `tools/make_site.py`
+  (copies the last 45 days of files onto the site, since iPhone can only share files from the same website) and
+  publishes it to GitHub Pages; `index.yml` starts it whenever new ads arrive.
+
 A "Good evening" ad is made only on request (Run workflow with "evening" ticked).
 
 Make a specific day by hand: Actions → Daily ads → Run workflow → enter the date (tick "evening" for the evening ad).
