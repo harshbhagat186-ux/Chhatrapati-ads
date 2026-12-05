@@ -190,10 +190,14 @@ window.render = async (d) => {
   const rt = add('<div id="ribbontext" class="abs"></div>'); rt.textContent = d.shop.line2; anim(rt, 'pop', 1.8, .8);
   const greet = add('<div id="greet" class="abs"><span></span></div>'); greet.firstChild.textContent = d.greeting; anim(greet, 'rise', 2.1);
 
-  const b = d.bank;
-  const bank = add('<div id="bank" class="abs"></div>');
-  bank.innerHTML = [['GSTIN', b.gst], ['BANK', `${b.bank}, ${b.branch}`], ['A/C', b.account], ['IFSC', b.ifsc], ['NAME', b.name]].map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('');
-  anim(bank, 'fade', 2.3);
+  // GST and bank details were taken off the ads on 2026-12-05 (Harsh); show_bank brings the bank line back.
+  let bank = null;
+  if (d.show_bank) {
+    const b = d.bank;
+    bank = add('<div id="bank" class="abs"></div>');
+    bank.innerHTML = [['BANK', `${b.bank}, ${b.branch}`], ['A/C', b.account], ['IFSC', b.ifsc], ['NAME', b.name]].map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('');
+    anim(bank, 'fade', 2.3);
+  }
   anim(add(`<div id="strip" class="abs">${strip(L)}</div>`), 'rise', .2);
   const addr = add('<div id="addr" class="abs"><span class="t"></span><span class="city"></span></div>');
   // Highlight the city (the last part of the address) like the printed banner.
@@ -215,7 +219,7 @@ window.render = async (d) => {
   fitWidth(rt, 540, 50, rt);
   fitWidth(greet, 1000, 38, greet.firstChild);
   fitWidth(addr, 1640, 52, addr);
-  fitWidth(bank, 1780, 23, bank);
+  if (bank) fitWidth(bank, 1780, 23, bank);
   // Keep the owner's name and the shop name vertically centred in their boxes after shrinking.
   return true;
 };
