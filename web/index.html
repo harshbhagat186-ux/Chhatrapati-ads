@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chhatrapati Bullion Ads</title>
+<meta name="description" content="Daily Full HD advertisement posters and reels for Chhatrapati Bullion, Soni Bazar, Rajkot">
+<meta name="theme-color" content="#B3261E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chhatrapati Ads">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="bar">
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <div class="titles">
+    <div class="t1">Chhatrapati Bullion</div>
+    <div class="t2" data-t="sub">Daily ads • Full HD • Share</div>
+  </div>
+  <button id="lang" class="pill" type="button">हिंदी</button>
+  <button id="refresh" class="pill round" type="button" aria-label="Refresh">⟳</button>
+</header>
+
+<div id="install" class="install" hidden>
+  <span data-t="install">Install on iPhone: tap</span>
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l4 4h-3v9h-2V6H8l4-4zm-7 9h3v2H6v8h12v-8h-2v-2h3a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V12a1 1 0 011-1z"/></svg>
+  <span data-t="install2">then “Add to Home Screen”</span>
+  <button id="installClose" type="button" aria-label="Close">✕</button>
+</div>
+
+<main id="list"><p class="msg" data-t="loading">Loading…</p></main>
+
+<div id="viewer" class="viewer" hidden>
+  <div class="vtop">
+    <button id="vclose" class="vbtn" type="button" aria-label="Close">✕</button>
+    <div id="vtitle" class="vtitle"></div>
+    <div class="vnav">
+      <button id="vprev" class="vbtn" type="button" aria-label="Previous">‹</button>
+      <button id="vnext" class="vbtn" type="button" aria-label="Next">›</button>
+    </div>
+  </div>
+  <div id="vstage" class="vstage"></div>
+  <div class="vactions">
+    <button id="vsave" class="act save" type="button">⬇ Save</button>
+    <button id="vshare" class="act share" type="button">➦ Share</button>
+  </div>
+  <div id="vhint" class="vhint"></div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
