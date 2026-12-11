@@ -83,16 +83,24 @@ def render(spec, photo, reel, wav, music_key=None):
                     "-vf", "scale=540:-2", "-q:v", "4", str(reel.with_suffix(".thumb.jpg"))], check=True)
 
 
+def special_design(o):
+    """special.html choices for day ordinal o. Each moves by a different step a day, so two days in a row
+    never share a layout, palette, pattern or font, and the same layout comes back a week later in new colours.
+    Layouts: 0 classic (printed banner), 1 royal, 2 split, 3 arch, 4 festive, 5 modern, 6 showcase."""
+    return {"layout": (o + 3) % 7, "palette": (o * 3) % 8, "pattern": (o * 5 + o // 7) % 8,
+            "font": (o * 7 + o // 7) % 30, "flip": (o // 7) % 2}
+
+
 def special(day, out, wav):
     """The day's one special banner (1920x1080, landscape) in the style of the shop's printed banner.
-    Language rotates Gujarati, Hindi, English; colours, font and which side holds the gold change daily."""
+    Language rotates Gujarati, Hindi, English; layout, colours, pattern, fonts and mirroring change daily (special_design)."""
     d = datetime.strptime(day, "%Y-%m-%d")
     o = d.toordinal()
     lang, lname = LANGS[o % 3]
     entry = plan(day)[0]
     title = (entry["en_page"] if lang == "en" else entry[lang])["title"]
     spec = {"template": "special.html", "size": [1920, 1080], "lang": lang,
-            "design": {"look": o % 6, "font": (o // 3) % 3, "flip": o % 2},
+            "design": special_design(o),
             "greeting": f"{title}  •  {d.day:02d} · {d.strftime('%B').upper()} · {d.year}",
             "shop": SHOP[lang], "mobiles": MOBILES, "landlines": LANDLINES, "bank": BANK, "show_bank": SHOW_BANK, "seed": o}
     photo = out / f"photo10-special-banner-{lname}.jpg"
