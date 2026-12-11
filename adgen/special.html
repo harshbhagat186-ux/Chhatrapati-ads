@@ -3,9 +3,18 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily "special" banner (1920x1080), in the style of the shop's own printed banner: Ganesh, gold and silver,
-  jewellery busts, diamonds, marble, a red-and-gold name plate, numbers on the right and a navy address strip.
-  spec.design.look picks the marble tint, plate colour, font and which side holds the gold, so it changes daily.
+  Daily "special" banner (1920x1080). Redesigned 2026-12-11 (Harsh: it looked the same every day).
+  window.render(spec) draws it in one of seven layouts:
+    0 classic   the shop's printed banner: marble, red-gold name plate, Ganesh, gold and silver
+    1 royal     dark velvet with a gold frame, Ganesh in a turning mandala medallion
+    2 split     a coloured side panel with Ganesh and the numbers, jewellery row on the light side
+    3 arch      a temple arch with Ganesh in the middle, marigold toran, text on both sides
+    4 festive   sun rays, mandala, toran and diyas on a deep background
+    5 modern    clean type on light, a diagonal colour block with the jewellery
+    6 showcase  three arched windows (gold, Ganesh, silver) above the name
+  spec.design picks layout, palette (8), background pattern (8), display font, owner font and mirroring;
+  daily.py moves each by a different step per day so no two days in a row look alike.
+  Every animation is a Web Animation so window.seek(ms) shows any moment exactly.
 -->
 <style>
 @font-face { font-family: "BalooBhai"; src: url("fonts/BalooBhai2.ttf"); font-weight: 400 800; }
@@ -16,11 +25,37 @@
 @font-face { font-family: "Mukta"; src: url("fonts/Mukta-ExtraBold.ttf"); font-weight: 800; }
 @font-face { font-family: "SansGu"; src: url("fonts/HindVadodara-Bold.ttf"); font-weight: 700; }
 @font-face { font-family: "SansHi"; src: url("fonts/Hind-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "NSGu"; src: url("fonts/NotoSansGujarati.ttf"); font-weight: 100 900; font-stretch: 62.5% 100%; }
+@font-face { font-family: "NSHi"; src: url("fonts/NotoSansDevanagari.ttf"); font-weight: 100 900; font-stretch: 62.5% 100%; }
+@font-face { font-family: "SerifGu"; src: url("fonts/NotoSerifGujarati.ttf"); font-weight: 100 900; }
+@font-face { font-family: "SerifHi"; src: url("fonts/NotoSerifDevanagari.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Shrikhand"; src: url("fonts/Shrikhand-Regular.ttf"); }
+@font-face { font-family: "Mogra"; src: url("fonts/Mogra-Regular.ttf"); }
+@font-face { font-family: "Rasa"; src: url("fonts/Rasa.ttf"); font-weight: 300 700; }
+@font-face { font-family: "Farsan"; src: url("fonts/Farsan-Regular.ttf"); }
+@font-face { font-family: "Gajraj"; src: url("fonts/GajrajOne-Regular.ttf"); }
+@font-face { font-family: "Yatra"; src: url("fonts/YatraOne-Regular.ttf"); }
+@font-face { font-family: "Rozha"; src: url("fonts/RozhaOne-Regular.ttf"); }
+@font-face { font-family: "Tiro"; src: url("fonts/TiroDevanagariHindi-Regular.ttf"); }
+@font-face { font-family: "Eczar"; src: url("fonts/Eczar.ttf"); font-weight: 400 800; }
+@font-face { font-family: "Amita"; src: url("fonts/Amita-Bold.ttf"); }
+@font-face { font-family: "Laila"; src: url("fonts/Laila-Bold.ttf"); }
+@font-face { font-family: "Kalam"; src: url("fonts/Kalam-Bold.ttf"); }
+@font-face { font-family: "PalanquinDark"; src: url("fonts/PalanquinDark-Bold.ttf"); }
 @font-face { font-family: "Poppins"; src: url("fonts/Poppins-SemiBold.ttf"); font-weight: 600; }
 @font-face { font-family: "Poppins"; src: url("fonts/Poppins-ExtraBold.ttf"); font-weight: 800; }
 @font-face { font-family: "Playfair"; src: url("fonts/PlayfairDisplay.ttf"); font-weight: 400 900; }
 @font-face { font-family: "Cinzel"; src: url("fonts/Cinzel.ttf"); font-weight: 400 900; }
 @font-face { font-family: "Montserrat"; src: url("fonts/Montserrat.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Abril"; src: url("fonts/AbrilFatface-Regular.ttf"); }
+@font-face { font-family: "Yeseva"; src: url("fonts/YesevaOne-Regular.ttf"); }
+@font-face { font-family: "DMSerif"; src: url("fonts/DMSerifDisplay-Regular.ttf"); }
+@font-face { font-family: "Bodoni"; src: url("fonts/BodoniModa.ttf"); font-weight: 400 900; }
+@font-face { font-family: "Marcellus"; src: url("fonts/Marcellus-Regular.ttf"); }
+@font-face { font-family: "Righteous"; src: url("fonts/Righteous-Regular.ttf"); }
+@font-face { font-family: "ArchivoBlack"; src: url("fonts/ArchivoBlack-Regular.ttf"); }
+@font-face { font-family: "GreatVibes"; src: url("fonts/GreatVibes-Regular.ttf"); }
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit.ttf"); font-weight: 100 900; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: #fff; }
@@ -29,202 +64,520 @@ body.gu { --body: "SansGu", "Poppins", sans-serif; }
 body.hi { --body: "SansHi", "Poppins", sans-serif; }
 body.en { --body: "Poppins", sans-serif; }
 .abs { position: absolute; }
-#marble { position: absolute; inset: 0; }
+#bg { position: absolute; inset: 0; }
 img { position: absolute; display: block; }
+svg { display: block; }
 
 /* Layered display text: a thick outlined copy underneath, a gradient-filled copy on top. */
-.dual { position: absolute; white-space: nowrap; font-family: var(--disp); font-weight: var(--dispw); line-height: 1.2; text-align: center; }
-.dual span { display: block; padding: .2em .1em .05em; }
+.dual { position: absolute; white-space: nowrap; line-height: 1.2; text-align: center; }
+.dual span { display: block; padding: .2em .12em .05em; }
 .dual .under { position: absolute; inset: 0; color: transparent; }
-.dual .over { position: relative; -webkit-background-clip: text; background-clip: text; color: transparent; }
-#owner .under { -webkit-text-stroke: 16px #fff6d8; filter: drop-shadow(0 6px 4px rgba(90, 20, 0, .45)); }
-#owner .over { background-image: linear-gradient(180deg, #ff4a3d 0%, #d4141c 45%, #8e0610 100%); }
-#shop .under { -webkit-text-stroke: 14px #5a0a06; filter: drop-shadow(0 8px 6px rgba(0,0,0,.5)); }
-#shop .over { background-image: linear-gradient(180deg, #fffbe0 0%, #ffe680 30%, #f2b632 58%, #fff0a8 80%, #c98612 100%), linear-gradient(transparent, transparent); }
-#shop .shine { position: absolute; inset: 0; -webkit-background-clip: text; background-clip: text; color: transparent;
-  background-image: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%); background-size: 300% 100%; background-repeat: no-repeat;
-  animation: shine 3s 1.6s infinite both; }
-@keyframes shine { 0% { background-position: 150% 0; } 50%, 100% { background-position: -60% 0; } }
+.dual .over, .dual .shine { -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dual .over { position: relative; }
+.dual .shine { position: absolute; inset: 0; background-image: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%);
+  background-size: 300% 100%; background-repeat: no-repeat; }
+.t { position: absolute; white-space: nowrap; line-height: 1.25; }
+.ic { display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; margin-right: .3em; }
+.ic svg { width: 100%; height: 100%; }
+.row { display: flex; gap: 10px; white-space: nowrap; }
+.spark { position: absolute; width: 46px; height: 46px; }
 
+/* Classic layout (the printed banner). */
 #bless { left: 0; width: 1920px; top: 22px; text-align: center; font-size: 40px; color: var(--navy); }
 #phones { position: absolute; top: 46px; width: 400px; font-family: "Montserrat"; font-weight: 800; color: var(--navy); border-left: 5px solid var(--plate1); padding-left: 24px; }
-#phones .row { display: flex; gap: 8px; font-size: 42px; line-height: 1.22; white-space: nowrap; }
+#phones .row { gap: 8px; font-size: 42px; line-height: 1.22; }
 #phones .k { width: 112px; color: var(--plate1); }
 #trade { left: 0; width: 1920px; top: 630px; text-align: center; font-size: 66px; color: var(--navy); white-space: nowrap; text-shadow: 0 3px 0 rgba(255,255,255,.8); }
-#ribbon { left: 660px; width: 600px; top: 726px; height: 100px; }
 #ribbontext { left: 0; width: 1920px; top: 736px; text-align: center; font-size: 50px; color: #fff; white-space: nowrap; text-shadow: 0 3px 4px rgba(0,0,0,.4); }
 #greet { left: 0; width: 1920px; top: 846px; text-align: center; white-space: nowrap; }
-#greet span { display: inline-block; font-size: 38px; padding: 6px 34px 2px; border-radius: 40px; color: var(--plate2); background: linear-gradient(180deg, #fff7d6, #f3d27a);
-  border: 3px solid #b8862b; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
-#bank { left: 0; width: 1920px; top: 918px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 30px;
-  font-family: "Montserrat"; font-weight: 700; font-size: 23px; color: var(--navy); background: rgba(255,246,214,.96); border-radius: 26px 26px 0 0; left: 40px !important; width: 1840px !important; box-shadow: 0 -4px 14px rgba(0,0,0,.12); white-space: nowrap; }
-#bank b { color: var(--plate1); font-weight: 800; letter-spacing: 1px; margin-right: 6px; }
-#strip { left: 0; width: 1920px; top: 972px; height: 108px; }
-#addr { left: 0; width: 1920px; top: 984px; height: 90px; display: flex; align-items: center; justify-content: center; font-size: 52px; color: #fff; white-space: nowrap; }
-#addr .city { color: #ffcf3a; margin-left: .25em; }
+.chip { display: inline-block; padding: 6px 34px 2px; border-radius: 40px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<svg id="bg" width="1920" height="1080"></svg>
+<div id="stage"></div>
 
+<script>
+function rng(seed) { seed = (Math.abs(seed) % 2147483646) + 1; return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+// Palettes: dark background pair, light background pair, marble vein, accent pair (+ light accent), ink for text on light.
+const PALETTES = [
+  { name: 'maroon',  d1: '#5c0a14', d2: '#1e0206', l1: '#fffaf0', l2: '#f3e0b8', vein: '#c9b48a', accL: '#ff5a48', acc: '#c0141c', acc2: '#6e0409', ink: '#13216a' },
+  { name: 'emerald', d1: '#0b5236', d2: '#021a10', l1: '#f7fcf3', l2: '#dcecd2', vein: '#a9c29a', accL: '#2fbf7f', acc: '#0d7a4c', acc2: '#053d26', ink: '#0b2e1f' },
+  { name: 'royal',   d1: '#16307a', d2: '#050b26', l1: '#f7f9ff', l2: '#dde5f7', vein: '#9aa3b4', accL: '#4f7dff', acc: '#1840a8', acc2: '#0a1d5a', ink: '#0b1d4d' },
+  { name: 'purple',  d1: '#4b1475', d2: '#16031f', l1: '#fdf8ff', l2: '#eadcf5', vein: '#b49ac8', accL: '#a25ce0', acc: '#6d1fa8', acc2: '#33084f', ink: '#24104a' },
+  { name: 'saffron', d1: '#8a3000', d2: '#2e0c00', l1: '#fff8ec', l2: '#fde0bd', vein: '#d3a46a', accL: '#ff8a3a', acc: '#d9520c', acc2: '#7a2600', ink: '#4a1600' },
+  { name: 'peacock', d1: '#05535f', d2: '#011c21', l1: '#f2fbfb', l2: '#d2ecec', vein: '#8fbcbc', accL: '#22b8c8', acc: '#0b7f8c', acc2: '#044650', ink: '#06343a' },
+  { name: 'rani',    d1: '#7a0c47', d2: '#250213', l1: '#fff6f9', l2: '#f8d9e6', vein: '#d39ab4', accL: '#ff4f93', acc: '#c2185b', acc2: '#6b0a3a', ink: '#4a0a2a' },
+  { name: 'onyx',    d1: '#2b2521', d2: '#070605', l1: '#fbf8f1', l2: '#ebe2cf', vein: '#c1ac84', accL: '#6a5a4c', acc: '#3a302a', acc2: '#100c0a', ink: '#1a1410' },
+];
+// Display fonts per language: [family, weight]. Owner's name uses another entry of the same list.
+const FONTS = {
+  gu: [['BalooBhai', 800], ['Shrikhand', 400], ['AnekGu', 800], ['SerifGu', 900], ['Mogra', 400], ['MuktaVaani', 800], ['Rasa', 700], ['NSGu', 900]],
+  hi: [['Baloo', 800], ['Gajraj', 400], ['AnekHi', 800], ['Rozha', 400], ['Yatra', 400], ['Mukta', 800], ['Eczar', 800], ['Laila', 400], ['Amita', 400], ['PalanquinDark', 400]],
+  en: [['Cinzel', 900], ['Abril', 400], ['Playfair', 900], ['Yeseva', 400], ['Righteous', 400], ['Bodoni', 800], ['DMSerif', 400], ['ArchivoBlack', 400], ['Marcellus', 400], ['Poppins', 800]],
+};
+const GOLD = 'linear-gradient(180deg, #fffbe0 0%, #ffe680 30%, #f2b632 58%, #fff0a8 80%, #c98612 100%)';
+const CREAM = 'linear-gradient(180deg, #ffffff 0%, #fff3d6 60%, #f3d692 100%)';
+const STAR = '<svg viewBox="0 0 24 24"><path fill="#fffbe6" d="M12 0 L13.6 10.4 L24 12 L13.6 13.6 L12 24 L10.4 13.6 L0 12 L10.4 10.4 Z"/></svg>';
+const ICON = {
+  phone: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>',
+  mobile: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16 1H8C6.3 1 5 2.3 5 4v16c0 1.7 1.3 3 3 3h8c1.7 0 3-1.3 3-3V4c0-1.7-1.3-3-3-3zm-4 20.5c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5zM17 17H7V4h10v13z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5c-1.4 0-2.5-1.1-2.5-2.5S10.6 6.5 12 6.5s2.5 1.1 2.5 2.5-1.1 2.5-2.5 2.5z"/></svg>',
+};
+// Shared SVG gradients used by every layout.
+const DEFS = `<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".35" stop-color="#e8b03a"/><stop offset=".6" stop-color="#9c6510"/><stop offset=".85" stop-color="#f7d66e"/><stop offset="1" stop-color="#b07a18"/></linearGradient>
+  <linearGradient id="goldh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b07a18"/><stop offset=".3" stop-color="#fff0a8"/><stop offset=".55" stop-color="#e8b03a"/><stop offset=".8" stop-color="#fff4b8"/><stop offset="1" stop-color="#9c6510"/></linearGradient>`;
+
+// ---------- background patterns ----------
+const PATTERNS = ['trellis', 'mandala', 'booti', 'scallop', 'stars', 'jaali', 'chevron', 'dots'];
+function patternTile(kind, c) {
+  switch (kind) {
+    case 'trellis': return [60, 60, `<path d="M0 30 L30 0 L60 30 L30 60Z" fill="none" stroke="${c}" stroke-width="2"/><circle cx="30" cy="30" r="4" fill="${c}"/><circle cx="0" cy="0" r="3" fill="${c}"/><circle cx="60" cy="60" r="3" fill="${c}"/><circle cx="0" cy="60" r="3" fill="${c}"/><circle cx="60" cy="0" r="3" fill="${c}"/>`];
+    case 'mandala': {
+      let p = ''; for (let i = 0; i < 8; i++) p += `<ellipse cx="60" cy="38" rx="6" ry="16" transform="rotate(${i * 45} 60 60)" fill="none" stroke="${c}" stroke-width="2"/>`;
+      return [120, 120, `${p}<circle cx="60" cy="60" r="34" fill="none" stroke="${c}" stroke-width="1.5"/><circle cx="60" cy="60" r="6" fill="${c}"/><circle cx="0" cy="0" r="10" fill="none" stroke="${c}" stroke-width="2"/><circle cx="120" cy="0" r="10" fill="none" stroke="${c}" stroke-width="2"/><circle cx="0" cy="120" r="10" fill="none" stroke="${c}" stroke-width="2"/><circle cx="120" cy="120" r="10" fill="none" stroke="${c}" stroke-width="2"/>`];
+    }
+    case 'booti': {
+      const f = (x, y) => { let s = ''; for (let i = 0; i < 6; i++) s += `<ellipse cx="${x}" cy="${y - 9}" rx="5" ry="9" transform="rotate(${i * 60} ${x} ${y})" fill="${c}"/>`; return s + `<circle cx="${x}" cy="${y}" r="4" fill="${c}"/>`; };
+      return [100, 100, f(25, 25) + f(75, 75) + `<circle cx="75" cy="25" r="3" fill="${c}"/><circle cx="25" cy="75" r="3" fill="${c}"/>`];
+    }
+    case 'scallop': return [60, 30, `<path d="M0 30 A30 30 0 0 1 60 30" fill="none" stroke="${c}" stroke-width="2"/><path d="M-30 15 A30 30 0 0 1 30 15 M30 15 A30 30 0 0 1 90 15" fill="none" stroke="${c}" stroke-width="2" transform="translate(0,-15)"/><circle cx="30" cy="22" r="2.5" fill="${c}"/>`];
+    case 'stars': {
+      const st = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" fill="${c}" d="M0 -10 L2.6 -6.3 L7.1 -7.1 L6.3 -2.6 L10 0 L6.3 2.6 L7.1 7.1 L2.6 6.3 L0 10 L-2.6 6.3 L-7.1 7.1 L-6.3 2.6 L-10 0 L-6.3 -2.6 L-7.1 -7.1 L-2.6 -6.3Z"/>`;
+      return [90, 90, st(22, 22, 1.4) + st(67, 67, 1.4) + `<circle cx="67" cy="22" r="2.5" fill="${c}"/><circle cx="22" cy="67" r="2.5" fill="${c}"/>`];
+    }
+    case 'jaali': return [60, 60, `<g fill="none" stroke="${c}" stroke-width="2"><circle cx="0" cy="0" r="30"/><circle cx="60" cy="0" r="30"/><circle cx="0" cy="60" r="30"/><circle cx="60" cy="60" r="30"/><circle cx="30" cy="30" r="30"/></g>`];
+    case 'chevron': return [60, 40, `<path d="M0 10 L15 25 L30 10 L45 25 L60 10 M0 30 L15 45 L30 30 L45 45 L60 30" fill="none" stroke="${c}" stroke-width="2.5"/>`];
+    default: return [40, 40, `<circle cx="10" cy="10" r="3.5" fill="${c}"/><circle cx="30" cy="30" r="3.5" fill="${c}"/>`];
+  }
+}
+let patN = 0;
+function pattern(kind, c, op, w, h, scale = 1) {
+  const [pw, ph, body] = patternTile(kind, c), id = 'pt' + (++patN);
+  return `<svg width="${w}" height="${h}" style="opacity:${op}"><defs><pattern id="${id}" width="${pw}" height="${ph}" patternUnits="userSpaceOnUse" patternTransform="scale(${scale})">${body}</pattern></defs><rect width="${w}" height="${h}" fill="url(#${id})"/></svg>`;
+}
+
+// ---------- drawn art ----------
+function mandala(R, c, op = 1) {
+  let s = `<svg width="${2 * R}" height="${2 * R}" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" style="opacity:${op}"><g fill="none" stroke="${c}">`;
+  const rings = [[.98, 32, .1], [.8, 24, .12], [.6, 16, .14]];
+  for (const [f, n, w] of rings) {
+    const r = R * f, pl = R * w;
+    s += `<circle r="${r}" stroke-width="3"/><circle r="${r - pl * 1.2}" stroke-width="1.5"/>`;
+    for (let i = 0; i < n; i++) s += `<path transform="rotate(${(360 / n) * i})" d="M0 ${-r} Q${pl * .45} ${-r + pl * .6} 0 ${-r + pl * 1.2} Q${-pl * .45} ${-r + pl * .6} 0 ${-r}Z" stroke-width="2" fill="${c}" fill-opacity=".25"/>`;
+  }
+  for (let i = 0; i < 48; i++) s += `<circle transform="rotate(${7.5 * i})" cx="0" cy="${-R * .9}" r="${R * .012}" fill="${c}"/>`;
+  return s + '</g></svg>';
+}
+function rays(R, c, n = 36, op = .25) {
+  let s = `<svg width="${2 * R}" height="${2 * R}" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" style="opacity:${op}"><defs><radialGradient id="rf"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`;
+  for (let i = 0; i < n; i++) { const a = (Math.PI * 2 * i) / n, b = a + Math.PI / n; s += `<path d="M0 0 L${R * Math.cos(a)} ${R * Math.sin(a)} L${R * Math.cos(b)} ${R * Math.sin(b)}Z" fill="url(#rf)"/>`; }
+  return s + '</svg>';
+}
+function diya(w) {
+  return `<svg width="${w}" height="${w * .9}" viewBox="0 0 100 90" style="overflow:visible"><defs>
+    <linearGradient id="clay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0702a"/><stop offset="1" stop-color="#7a2a08"/></linearGradient>
+    <radialGradient id="fl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd23a"/><stop offset="1" stop-color="#ff7a00"/></radialGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="rgba(255,200,80,.7)"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></radialGradient></defs>
+    <circle cx="50" cy="30" r="40" fill="url(#halo)"/>
+    <g class="flame" style="transform-origin:50px 52px"><path d="M50 8 C60 26 62 40 50 52 C38 40 40 26 50 8Z" fill="url(#fl)"/></g>
+    <path d="M6 52 Q50 50 94 52 Q88 84 50 86 Q12 84 6 52Z" fill="url(#clay)"/><path d="M6 52 Q50 62 94 52" fill="none" stroke="#ffcf6a" stroke-width="3"/>
+    <g fill="#ffcf6a"><circle cx="30" cy="70" r="3"/><circle cx="50" cy="73" r="3"/><circle cx="70" cy="70" r="3"/></g></svg>`;
+}
+function toran(w, swags, drop = 70) {
+  // Marigold garland in swags with mango leaves hanging at each joint.
+  const sw = w / swags; let s = `<svg width="${w}" height="${drop + 90}" style="overflow:visible">`;
+  for (let k = 0; k < swags; k++) {
+    const x0 = k * sw;
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, x = x0 + t * sw, y = 18 + Math.sin(Math.PI * t) * drop;
+      s += `<circle cx="${x}" cy="${y}" r="15" fill="${i % 2 ? '#ffb300' : '#ff7a00'}" stroke="#c75000" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="#ffe07a"/>`;
+    }
+    const lx = x0;
+    s += `<path d="M${lx} 22 q-14 30 0 58 q14 -28 0 -58Z" fill="#2e8b3a" stroke="#1b5e20" stroke-width="2"/>`;
+  }
+  return s + `<path d="M${w} 22 q-14 30 0 58 q14 -28 0 -58Z" fill="#2e8b3a" stroke="#1b5e20" stroke-width="2"/></svg>`;
+}
+function bell(h) {
+  return `<svg width="${h * .6}" height="${h}" viewBox="0 0 60 100"><line x1="30" y1="0" x2="30" y2="40" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M30 36 C14 36 14 60 8 76 H52 C46 60 46 36 30 36Z" fill="url(#gold)" stroke="#8a5a10" stroke-width="2"/><circle cx="30" cy="84" r="7" fill="url(#gold)"/></svg>`;
+}
+
+// ---------- page building ----------
+let S, fits, R, D, P, FD, FO;
+const add = (html) => { S.insertAdjacentHTML('beforeend', html); return S.lastElementChild; };
+const EASE = 'cubic-bezier(.2,.8,.25,1)';
+const anim = (el, name, delay, dur = 1) => { el.style.animation = `${name} ${dur}s ${EASE} ${delay}s both`; return el; };
+const loop = (el, name, dur, delay = 0, timing = 'ease-in-out') => { el.style.animation = `${name} ${dur}s ${timing} ${delay}s infinite both`; return el; };
+const fam = (f) => `"${f[0]}", "Poppins", sans-serif`;
+
+// Big layered text. o: x, y, w, size, font ([family, weight]), fill (CSS image), stroke, sw (stroke width), shadow, align, shine.
+function dual(text, o) {
+  const el = add(`<div class="dual"><span class="under"></span><span class="over"></span>${o.shine ? '<span class="shine"></span>' : ''}</div>`);
+  const f = o.font || FD;
+  Object.assign(el.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', fontFamily: fam(f), fontWeight: f[1], textAlign: o.align || 'center', letterSpacing: o.ls || '0' });
+  el.querySelectorAll('span').forEach((s) => (s.textContent = text));
+  const u = el.querySelector('.under');
+  u.style.webkitTextStroke = `${o.sw ?? 12}px ${o.stroke || '#5a0a06'}`;
+  u.style.filter = o.shadow || 'drop-shadow(0 6px 5px rgba(0,0,0,.45))';
+  el.querySelector('.over').style.backgroundImage = o.fill || GOLD;
+  if (o.shine) loop(el.querySelector('.shine'), 'shine', 3.2, 1.8, 'linear');
+  fits.push([el, o.w - 10, o.size, el.querySelector('.over')]);
+  return el;
+}
+// Plain text. o: x, y, w, size, color, font (CSS family string), weight, align, css.
+function txt(text, o) {
+  const el = add('<div class="t"></div>');
+  el.textContent = text;
+  Object.assign(el.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', color: o.color || '#fff', textAlign: o.align || 'center',
+    fontFamily: o.font || 'var(--body)', fontWeight: o.weight || 700, letterSpacing: o.ls || '0' });
+  if (o.css) el.style.cssText += o.css;
+  fits.push([el, o.w - 6, o.size, el]);
+  return el;
+}
+function chip(text, o) {
+  // A rounded label (greeting/date or exchange line). o: x, y, w, size, bg, color, border.
+  const el = add(`<div class="t" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;text-align:${o.align || 'center'}"><span class="chip"></span></div>`);
+  const c = el.firstChild; c.textContent = text;
+  Object.assign(c.style, { background: o.bg, color: o.color, border: o.border || 'none', boxShadow: o.shadow || '0 6px 14px rgba(0,0,0,.18)', fontFamily: o.font || 'var(--body)' });
+  fits.push([el, o.w - 80, o.size, c]);
+  return el;
+}
+function phonesRow(o) {
+  const L = D.landlines, M = D.mobiles, sep = `<span style="color:${o.sep || o.k};margin:0 .45em">|</span>`, dot = `<span style="color:${o.k}"> · </span>`;
+  const el = add(`<div class="t" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;text-align:center;font-family:Montserrat;font-weight:800;color:${o.color}">
+    <span class="ic" style="color:${o.k}">${ICON.phone}</span>${L.join(dot)}${sep}<span class="ic" style="color:${o.k}">${ICON.mobile}</span>${M.join(dot)}</div>`);
+  fits.push([el, o.w - 6, o.size, el]);
+  return el;
+}
+function phonesCol(o) {
+  const rows = [['Ph.', D.landlines[0]], ['', D.landlines[1]], ['M.', D.mobiles[0]], ['', D.mobiles[1]], ['', D.mobiles[2]]];
+  const el = add(`<div class="abs" style="left:${o.x}px;top:${o.y}px;font-family:Montserrat;font-weight:800;color:${o.color};font-size:${o.size}px;line-height:${o.lh || 1.25}"></div>`);
+  el.innerHTML = rows.map(([k, v]) => `<div class="row" style="justify-content:${o.right ? 'flex-end' : 'flex-start'}"><span style="width:${o.size * 2.4}px;text-align:right;color:${o.k}">${k ? k + ' :' : ':'}</span><span>${v}</span></div>`).join('');
+  return el;
+}
+function address(o) {
+  // o: y, h, kind (strip|ribbon|line), colors. City (last part) is highlighted like the printed banner.
+  const parts = D.shop.addr.replace(/[.।]$/, '').split(/,\s*/);
+  const y = o.y ?? 975, h = o.h ?? 105;
+  let bar;
+  if (o.kind === 'ribbon') bar = `<svg width="1920" height="${h}"><path d="M0 0 H1920 V${h} H0 L40 ${h / 2}Z" fill="${o.bg}"/><rect y="0" width="1920" height="6" fill="url(#goldh)"/><rect y="${h - 6}" width="1920" height="6" fill="url(#goldh)"/></svg>`;
+  else if (o.kind === 'line') bar = `<svg width="1920" height="${h}"><rect width="1920" height="${h}" fill="${o.bg}"/><rect width="1920" height="4" fill="${o.edge || 'url(#goldh)'}"/></svg>`;
+  else bar = `<svg width="1920" height="${h}"><defs><linearGradient id="nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.bg}"/><stop offset="1" stop-color="${o.bg2 || '#050a26'}"/></linearGradient></defs>
+    <rect width="1920" height="${h}" fill="url(#gold)"/><rect y="7" width="1920" height="${h - 14}" fill="url(#nv)"/>
+    <g fill="#f3c54a"><path d="M60 ${h / 2} l22 -30 l22 30 l-22 30 z"/><path d="M1816 ${h / 2} l22 -30 l22 30 l-22 30 z"/></g></svg>`;
+  anim(add(`<div class="abs" style="left:0;top:${y}px">${bar}</div>`), 'rise', .2);
+  const el = add(`<div class="t" style="left:0;top:${y}px;width:1920px;height:${h}px;display:flex;align-items:center;justify-content:center;color:${o.color || '#fff'}">
+    ${o.kind === 'line' ? `<span class="ic" style="color:${o.city}">${ICON.pin}</span>` : ''}<span class="a"></span><span class="c" style="color:${o.city || '#ffcf3a'};margin-left:.25em"></span></div>`);
+  el.querySelector('.a').textContent = parts.slice(0, -1).join(', ') + ',';
+  el.querySelector('.c').textContent = parts[parts.length - 1] + '.';
+  fits.push([el, 1640, o.size || 50, el]);
+  anim(el, 'rise', .3);
+  return el;
+}
+function sparkles(spots) {
+  spots.forEach(([x, y]) => loop(add(`<div class="spark" style="left:${x - 23}px;top:${y - 23}px">${STAR}</div>`), 'twinkle', 1.4 + R(), -R() * 1.8));
+}
+function bgSvg(html) { document.getElementById('bg').innerHTML = `<defs>${DEFS}</defs>` + html; }
+function divider(x, y, w, c) {
+  return add(`<svg class="abs" style="left:${x}px;top:${y}px" width="${w}" height="30"><g fill="${c}" stroke="${c}"><line x1="0" y1="15" x2="${w / 2 - 30}" y2="15" stroke-width="2.5"/><line x1="${w / 2 + 30}" y1="15" x2="${w}" y2="15" stroke-width="2.5"/>
+    <path d="M${w / 2} 2 L${w / 2 + 13} 15 L${w / 2} 28 L${w / 2 - 13} 15Z"/><circle cx="${w / 2 - 22}" cy="15" r="4"/><circle cx="${w / 2 + 22}" cy="15" r="4"/></g></svg>`);
+}
+const img = (name, css) => add(`<img src="special/${name}.png" style="${css}">`);
+// Split a name into two lines at the space nearest the middle (for stacked layouts).
+function twoLines(s) {
+  const sp = [...s.matchAll(/ /g)].map((m) => m.index); if (!sp.length) return [s, ''];
+  const i = sp.reduce((a, b) => (Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a));
+  return [s.slice(0, i), s.slice(i + 1)];
+}
+
+// ---------- layouts ----------
+const LAYOUTS = [classic, royal, split, arch, festive, modern, showcase];
+
+function classic(flip) {
+  const X = (x, w) => (flip ? 1920 - x - w : x);
+  const root = document.documentElement.style;
+  root.setProperty('--plate1', P.acc); root.setProperty('--plate2', P.acc2); root.setProperty('--navy', P.ink);
+  const veins = Array.from({ length: 9 }, () => {
+    let x = R() * 1920, y = -50, d = `M${x} ${y}`;
+    for (let k = 0; k < 9; k++) { x += (R() - .35) * 320; y += 140; d += ` Q${x + (R() - .5) * 200} ${y - 70} ${x} ${y}`; }
+    return `<path d="${d}" stroke="${P.vein}" stroke-width="${(1 + R() * 3).toFixed(1)}" fill="none" opacity="${(.25 + R() * .35).toFixed(2)}" filter="url(#rough)"/>`;
+  }).join('');
+  bgSvg(`<defs><radialGradient id="mg" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="${P.l1}"/><stop offset="1" stop-color="${P.l2}"/></radialGradient>
+    <filter id="cloud"><feTurbulence type="fractalNoise" baseFrequency=".004 .009" numOctaves="4" seed="${Math.floor(R() * 99)}"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .48  0 0 0 0 .38  0 0 0 .5 0"/></filter>
+    <filter id="rough"><feTurbulence baseFrequency=".02" numOctaves="2" seed="${Math.floor(R() * 99)}"/><feDisplacementMap in="SourceGraphic" scale="30"/></filter>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(255,226,140,.65)"/><stop offset="1" stop-color="rgba(255,226,140,0)"/></radialGradient>
+    <radialGradient id="red" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${P.acc}"/><stop offset="1" stop-color="${P.acc2}"/></radialGradient></defs>
+    <rect width="1920" height="1080" fill="url(#mg)"/><rect width="1920" height="1080" filter="url(#cloud)" opacity=".35"/>${veins}
+    <ellipse cx="960" cy="470" rx="900" ry="380" fill="url(#glow)"/>`);
+  const sideIn = (left) => ((left !== flip) ? 'fromL' : 'fromR');
+  add(`<div class="abs" style="left:${X(0, 420)}px;top:-10px;width:420px;height:440px;background:radial-gradient(circle at 50% 45%, rgba(255,214,120,.7), transparent 65%)"></div>`);
+  anim(img('ganesh', `left:${X(40, 340)}px;top:6px;height:460px`), 'drop', .1, 1.1);
+  anim(img('goldpile', `left:${X(-20, 340)}px;top:448px;height:540px;${flip ? 'transform:scaleX(-1)' : ''}`), sideIn(true), .4);
+  anim(img('goldbust', `left:${X(200, 360)}px;top:560px;height:350px`), sideIn(true), .6);
+  anim(img('goldcoins', `left:${X(540, 150)}px;top:840px;height:78px`), 'pop', 1.4, .7);
+  anim(img('silverbars', `left:${X(1560, 380)}px;top:300px;height:250px;${flip ? 'transform:scaleX(-1)' : ''}`), sideIn(false), .4);
+  anim(img('silverbust', `left:${X(1500, 420)}px;top:520px;height:330px`), sideIn(false), .6);
+  anim(img('diamonds', `left:${X(1300, 520)}px;top:772px;height:150px`), 'pop', 1.2, .8);
+
+  const bless = add('<div id="bless" class="abs"></div>'); bless.textContent = D.shop.blessing; anim(bless, 'fade', .2);
+  anim(dual(D.shop.owner, { x: flip ? 520 : 400, y: 58, w: 1000, size: D.lang === 'en' ? 120 : 150, font: FO, stroke: '#fff6d8', sw: 16,
+    fill: `linear-gradient(180deg, ${P.accL} 0%, ${P.acc} 45%, ${P.acc2} 100%)`, shadow: 'drop-shadow(0 6px 4px rgba(90,20,0,.45))' }), 'pop', .3);
+  const ph = phonesCol({ x: flip ? 60 : 1490, y: 46, size: 42, color: P.ink, k: P.acc, lh: 1.22 });
+  ph.style.borderLeft = flip ? 'none' : `5px solid ${P.acc}`; ph.style.paddingLeft = flip ? '0' : '24px';
+  if (flip) { ph.style.borderRight = `5px solid ${P.acc}`; ph.style.paddingRight = '24px'; ph.style.width = '400px'; ph.querySelectorAll('.row').forEach((r) => (r.style.justifyContent = 'flex-end')); }
+  anim(ph, flip ? 'fromL' : 'fromR', .5);
+  const p = (i) => `M${120 - i} ${30 + i} H${1180 + i} Q${1220 + i} ${30 + i} ${1235 + i} 70 L${1290 + i} 150 L${1235 + i} 230 Q${1220 + i} ${270 - i} ${1180 + i} ${270 - i} H${120 - i} Q${80 - i} ${270 - i} ${65 - i} 230 L${10 - i} 150 L${65 - i} 70 Q${80 - i} ${30 + i} ${120 - i} ${30 + i} Z`;
+  const pl = add(`<div class="abs" style="left:310px;top:300px"><svg width="1300" height="300" viewBox="0 0 1300 300" style="overflow:visible">
+    <path d="${p(0)}" transform="translate(0,14)" fill="rgba(0,0,0,.28)"/><path d="${p(0)}" fill="url(#gold)"/><path d="${p(-14)}" fill="url(#red)" stroke="#ffe08a" stroke-width="3"/><path d="${p(-24)}" fill="none" stroke="url(#gold)" stroke-width="4"/>
+    <circle cx="40" cy="150" r="12" fill="url(#gold)"/><circle cx="1260" cy="150" r="12" fill="url(#gold)"/></svg></div>`);
+  anim(pl, 'pop', .7);
+  anim(dual(D.shop.name, { x: 380, y: 330, w: 1160, size: D.lang === 'en' ? 120 : 160, stroke: '#5a0a06', sw: 14, shine: true }), 'pop', 1);
+  const trade = add('<div id="trade" class="abs"></div>'); trade.textContent = D.shop.line1; fits.push([trade, 820, 66, trade]); anim(trade, 'rise', 1.4);
+  anim(add(`<div class="abs" style="left:660px;top:726px"><svg width="600" height="100" viewBox="0 0 600 100" style="overflow:visible"><defs><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.acc}"/><stop offset="1" stop-color="${P.acc2}"/></linearGradient></defs>
+    <path d="M-60 22 H40 V92 H-60 L-30 57 Z" fill="${P.acc2}"/><path d="M660 22 H560 V92 H660 L630 57 Z" fill="${P.acc2}"/>
+    <rect x="0" y="6" width="600" height="80" rx="10" fill="url(#rb)" stroke="url(#gold)" stroke-width="5"/></svg></div>`), 'pop', 1.7, .8);
+  const rt = add('<div id="ribbontext" class="abs"></div>'); rt.textContent = D.shop.line2; fits.push([rt, 540, 50, rt]); anim(rt, 'pop', 1.8, .8);
+  anim(chip(D.greeting, { x: 0, y: 846, w: 1920, size: 38, bg: 'linear-gradient(180deg, #fff7d6, #f3d27a)', color: P.acc2, border: '3px solid #b8862b' }), 'rise', 2.1);
+  address({ kind: 'strip', bg: P.ink, size: 52 });
+  sparkles([[X(120, 0), 560], [X(300, 0), 700], [X(470, 0), 640], [X(1650, 0), 380], [X(1720, 0), 640], [X(1420, 0), 800], [X(1600, 0), 820], [X(250, 0), 860]]);
+}
+
+function royal(flip) {
+  const X = (x, w) => (flip ? 1920 - x - w : x);
+  bgSvg(`<defs><radialGradient id="vel" cx="${flip ? 75 : 25}%" cy="40%" r="90%"><stop offset="0" stop-color="${P.d1}"/><stop offset="1" stop-color="${P.d2}"/></radialGradient></defs>
+    <rect width="1920" height="1080" fill="url(#vel)"/>`);
+  add(`<div class="abs" style="left:0;top:0">${pattern(D.pattern, '#f5c85a', .10, 1920, 1080, 1.3)}</div>`);
+  // Gold frame with corner fans.
+  add(`<svg class="abs" style="left:0;top:0" width="1920" height="975"><rect x="22" y="22" width="1876" height="931" fill="none" stroke="url(#goldh)" stroke-width="6"/>
+    <rect x="38" y="38" width="1844" height="899" fill="none" stroke="#e8b03a" stroke-width="1.5" opacity=".8"/>
+    ${[[22, 22, 0], [1898, 22, 90], [1898, 953, 180], [22, 953, 270]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0 L70 0 A70 70 0 0 1 0 70Z" fill="url(#gold)" opacity=".9"/><path d="M0 0 L46 0 A46 46 0 0 1 0 46Z" fill="${P.d2}"/><circle cx="14" cy="14" r="6" fill="url(#gold)"/></g>`).join('')}</svg>`);
+  // Medallion: turning mandala, glow, Ganesh.
+  const cx = X(400, 0), cy = 470;
+  add(`<div class="abs" style="left:${cx - 380}px;top:${cy - 380}px;width:760px;height:760px;background:radial-gradient(circle, rgba(255,205,110,.55), transparent 62%)"></div>`);
+  loop(anim(add(`<div class="abs" style="left:${cx - 340}px;top:${cy - 340}px">${mandala(340, '#f5c85a', .85)}</div>`), 'fade', .1), 'spin', 60, 0, 'linear');
+  add(`<svg class="abs" style="left:${cx - 250}px;top:${cy - 250}px" width="500" height="500"><circle cx="250" cy="250" r="244" fill="${P.d2}" fill-opacity=".55" stroke="url(#gold)" stroke-width="10"/></svg>`);
+  anim(img('ganesh', `left:${cx - 175}px;top:${cy - 230}px;height:450px`), 'pop', .3, 1.2);
+  anim(img('goldbars', `left:${X(40, 300)}px;top:740px;height:210px;${flip ? 'transform:scaleX(-1)' : ''}`), flip ? 'fromR' : 'fromL', .8);
+  anim(img('goldcoins', `left:${X(560, 170)}px;top:850px;height:90px`), 'pop', 1.3, .7);
+  // Text column.
+  const tx = flip ? 60 : 800, tw = 1060;
+  anim(txt(D.shop.blessing, { x: tx, y: 62, w: tw, size: 40, color: '#f5d27a' }), 'fade', .2);
+  anim(dual(D.shop.owner, { x: tx, y: 120, w: tw, size: 100, font: FO, fill: CREAM, stroke: P.d2, sw: 10 }), 'fromR', .4);
+  anim(dual(D.shop.name, { x: tx - 20, y: 255, w: tw + 40, size: 170, stroke: '#3a1a02', sw: 16, shine: true }), 'pop', .8, 1.1);
+  anim(divider(tx + tw / 2 - 300, 480, 600, '#f0c050'), 'fade', 1.2);
+  anim(txt(D.shop.line1, { x: tx, y: 525, w: tw, size: 66, color: '#fff3d6' }), 'rise', 1.3);
+  anim(chip(D.shop.line2, { x: tx, y: 640, w: tw, size: 50, bg: `linear-gradient(180deg, ${P.accL}, ${P.acc})`, color: '#fff', border: '4px solid #e8b03a' }), 'pop', 1.6, .8);
+  anim(phonesRow({ x: tx, y: 770, w: tw, size: 40, color: '#fff3d6', k: '#f0c050' }), 'rise', 1.9);
+  anim(txt(D.greeting, { x: tx, y: 860, w: tw, size: 34, color: '#f5d27a', ls: '.04em' }), 'fade', 2.2);
+  address({ kind: 'strip', bg: P.d1, bg2: P.d2, size: 50 });
+  sparkles([[cx - 200, 260], [cx + 210, 300], [cx - 230, 650], [cx + 190, 680], [X(200, 0), 800], [X(620, 0), 850]]);
+}
+
+function split(flip) {
+  const pw = 760, X = (x, w) => (flip ? 1920 - x - w : x);
+  bgSvg(`<defs><linearGradient id="lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${P.l1}"/><stop offset="1" stop-color="${P.l2}"/></linearGradient>
+    <linearGradient id="pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.acc}"/><stop offset="1" stop-color="${P.acc2}"/></linearGradient></defs>
+    <rect width="1920" height="1080" fill="url(#lt)"/>`);
+  add(`<div class="abs" style="left:0;top:0">${pattern(D.pattern, P.acc, .07, 1920, 1080)}</div>`);
+  const poly = flip ? `polygon(${1920 - pw}px 0, 1920px 0, 1920px 100%, ${1920 - pw + 120}px 100%)` : `polygon(0 0, ${pw}px 0, ${pw - 120}px 100%, 0 100%)`;
+  const panel = add(`<div class="abs" style="left:0;top:0;width:1920px;height:980px;clip-path:${poly};background:linear-gradient(160deg, ${P.acc}, ${P.acc2})">${pattern(D.pattern, '#ffffff', .12, 1920, 980, 1.2)}</div>`);
+  anim(panel, flip ? 'fromR' : 'fromL', 0, .9);
+  add(`<svg class="abs" style="left:0;top:0" width="1920" height="980"><path d="${flip ? `M${1920 - pw} 0 L${1920 - pw + 120} 980` : `M${pw} 0 L${pw - 120} 980`}" stroke="url(#gold)" stroke-width="12"/></svg>`);
+  const pcx = X(330, 0);
+  loop(add(`<div class="abs" style="left:${pcx - 300}px;top:${300 - 300}px">${rays(300, '#ffe9a8', 32, .45)}</div>`), 'spin', 40, 0, 'linear');
+  anim(img('ganesh', `left:${pcx - 170}px;top:70px;height:460px`), 'drop', .4, 1.1);
+  anim(txt(D.shop.blessing, { x: pcx - 320, y: 18, w: 640, size: 34, color: '#ffe9a8' }), 'fade', .3);
+  const ph = phonesCol({ x: pcx - 250, y: 600, size: 50, color: '#fff', k: '#ffd35a', lh: 1.2 });
+  anim(ph, 'rise', 1);
+  // Light side.
+  const lx = flip ? 60 : 820, lw = 1040;
+  anim(dual(D.shop.owner, { x: lx, y: 40, w: lw, size: 96, font: FO, fill: `linear-gradient(180deg, ${P.accL}, ${P.acc} 55%, ${P.acc2})`, stroke: '#fff', sw: 12, shadow: 'drop-shadow(0 5px 4px rgba(0,0,0,.25))' }), 'fromR', .5);
+  anim(dual(D.shop.name, { x: lx - 20, y: 165, w: lw + 40, size: 165, stroke: P.acc2, sw: 16, shine: true }), 'pop', .8, 1.1);
+  anim(txt(D.shop.line1, { x: lx, y: 395, w: lw, size: 62, color: P.ink }), 'rise', 1.2);
+  anim(chip(D.shop.line2, { x: lx, y: 488, w: lw, size: 46, bg: P.ink, color: '#fff', border: '4px solid #e0a83a' }), 'pop', 1.5, .8);
+  anim(txt(D.greeting, { x: lx, y: 582, w: lw, size: 32, color: P.acc, ls: '.03em' }), 'fade', 1.8);
+  // Jewellery row on a soft floor.
+  add(`<div class="abs" style="left:${lx}px;top:880px;width:${lw}px;height:90px;background:radial-gradient(ellipse at 50% 40%, rgba(0,0,0,.22), transparent 70%)"></div>`);
+  const row = [['goldbars', 210, 0], ['goldbust', 300, 250], ['silverbust', 290, 540], ['silverbars', 230, 840]];
+  row.forEach(([n, h, dx], i) => anim(img(n, `left:${lx + (flip ? lw - dx - (n === 'silverbust' ? 375 : n === 'goldbust' ? 311 : 260) : dx)}px;top:${955 - h}px;height:${h}px`), 'rise', 1 + i * .2));
+  address({ kind: 'line', bg: P.ink, size: 48, city: '#ffcf3a' });
+  sparkles([[lx + 120, 820], [lx + 400, 760], [lx + 700, 760], [lx + 950, 850], [pcx - 200, 120], [pcx + 200, 400]]);
+}
+
+function arch(flip) {
+  bgSvg(`<defs><radialGradient id="lt" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="${P.l1}"/><stop offset="1" stop-color="${P.l2}"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#lt)"/>`);
+  add(`<div class="abs" style="left:0;top:0">${pattern(D.pattern, P.acc, .08, 1920, 1080)}</div>`);
+  // Temple arch in the middle.
+  const aw = 560, ax = 960 - aw / 2, ah = 900;
+  const archP = (i) => `M${i} ${ah} L${i} 330 Q${i} ${150 + i} ${aw / 2} ${10 + i * 1.2} Q${aw - i} ${150 + i} ${aw - i} 330 L${aw - i} ${ah}Z`;
+  anim(add(`<svg class="abs" style="left:${ax}px;top:50px;overflow:visible" width="${aw}" height="${ah}"><defs><linearGradient id="ain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.d1}"/><stop offset="1" stop-color="${P.d2}"/></linearGradient></defs>
+    <path d="${archP(-22)}" fill="rgba(0,0,0,.18)" transform="translate(0,12)"/><path d="${archP(-22)}" fill="url(#gold)"/><path d="${archP(-6)}" fill="url(#ain)"/><path d="${archP(10)}" fill="none" stroke="url(#gold)" stroke-width="3"/></svg>`), 'rise', 0, 1);
+  const inner = add(`<div class="abs" style="left:${ax}px;top:50px;width:${aw}px;height:${ah}px;overflow:hidden;clip-path:path('${archP(-6)}')"></div>`);
+  inner.innerHTML = `<div class="abs" style="left:${aw / 2 - 420}px;top:-20px">${rays(420, '#ffd56a', 36, .5)}</div>`;
+  loop(inner.firstChild, 'spin', 50, 0, 'linear');
+  inner.insertAdjacentHTML('beforeend', `<div class="abs" style="left:0;top:0">${pattern(D.pattern, '#f5c85a', .12, aw, ah)}</div>`);
+  anim(txt(D.shop.blessing, { x: ax + 75, y: 200, w: aw - 150, size: 32, color: '#ffe39a' }), 'fade', .4);
+  anim(img('ganesh', `left:${960 - 185}px;top:250px;height:500px`), 'pop', .5, 1.2);
+  anim(chip(D.greeting, { x: ax, y: 815, w: aw, size: 30, bg: 'linear-gradient(180deg, #fff7d6, #f3d27a)', color: P.acc2, border: '3px solid #b8862b' }), 'rise', 2);
+  // Bells and toran.
+  anim(add(`<div class="abs" style="left:0;top:-14px">${toran(1920, 6, 60)}</div>`), 'drop', .2);
+  [ax - 60, ax + aw + 24].forEach((x, i) => loop(anim(add(`<div class="abs" style="left:${x}px;top:70px;transform-origin:50% 0">${bell(110)}</div>`), 'drop', .4 + i * .1), 'swing', 2.4, i * .3));
+  // Left: owner + shop name (two lines). Right: trade, exchange, numbers.
+  const [n1, n2] = twoLines(D.shop.name);
+  const L = flip ? 1280 : 20, Rx = flip ? 20 : 1280, cw = 620;
+  anim(dual(D.shop.owner, { x: L, y: 150, w: cw, size: 74, font: FO, fill: `linear-gradient(180deg, ${P.accL}, ${P.acc} 55%, ${P.acc2})`, stroke: '#fff', sw: 10, shadow: 'drop-shadow(0 4px 4px rgba(0,0,0,.25))' }), flip ? 'fromR' : 'fromL', .6);
+  anim(dual(n1, { x: L, y: 260, w: cw, size: 150, stroke: P.acc2, sw: 14, shine: true }), 'pop', .9);
+  anim(dual(n2, { x: L, y: 430, w: cw, size: 150, stroke: P.acc2, sw: 14, shine: true }), 'pop', 1.05);
+  anim(divider(L + 65, 640, 500, P.acc), 'fade', 1.2);
+  anim(txt(D.shop.line1, { x: L, y: 690, w: cw, size: 50, color: P.ink }), 'rise', 1.3);
+  anim(chip(D.shop.line2, { x: Rx, y: 175, w: cw, size: 46, bg: `linear-gradient(180deg, ${P.accL}, ${P.acc})`, color: '#fff', border: '4px solid #e0a83a' }), 'pop', 1.4, .8);
+  const ph = phonesCol({ x: Rx + 70, y: 300, size: 50, color: P.ink, k: P.acc, lh: 1.25 });
+  anim(ph, flip ? 'fromL' : 'fromR', 1.5);
+  anim(img('goldbars', `left:${L + 20}px;top:800px;height:165px`), 'rise', 1.7);
+  anim(img('goldbust', `left:${L + 290}px;top:760px;height:210px`), 'rise', 1.8);
+  anim(img('goldcoins', `left:${L + 170}px;top:900px;height:70px`), 'pop', 2, .7);
+  anim(img('silverbust', `left:${Rx + 40}px;top:700px;height:270px`), 'rise', 1.8);
+  anim(img('diamonds', `left:${Rx + 360}px;top:860px;height:110px`), 'pop', 2, .7);
+  address({ kind: 'ribbon', bg: P.acc2, size: 48 });
+  sparkles([[ax + 100, 500], [ax + aw - 100, 520], [L + 120, 820], [Rx + 200, 760], [Rx + 500, 880]]);
+}
+
+function festive(flip) {
+  const X = (x, w) => (flip ? 1920 - x - w : x);
+  bgSvg(`<defs><radialGradient id="fb" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="${P.d1}"/><stop offset="1" stop-color="${P.d2}"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#fb)"/>`);
+  add(`<div class="abs" style="left:0;top:0">${pattern(D.pattern, '#f5c85a', .07, 1920, 1080, 1.4)}</div>`);
+  loop(add(`<div class="abs" style="left:${960 - 900}px;top:${260 - 900}px">${rays(900, '#ffcf5a', 48, .32)}</div>`), 'spin', 80, 0, 'linear');
+  loop(anim(add(`<div class="abs" style="left:${960 - 250}px;top:${250 - 250}px">${mandala(250, '#ffd56a', .9)}</div>`), 'fade', .1), 'spinr', 50, 0, 'linear');
+  anim(img('ganesh', `left:${960 - 150}px;top:30px;height:410px`), 'drop', .3, 1.2);
+  anim(add(`<div class="abs" style="left:0;top:-14px">${toran(1920, 8, 46)}</div>`), 'drop', .1);
+  // Top corners: owner + blessing / numbers.
+  const lx = X(60, 600);
+  anim(txt(D.shop.blessing, { x: lx, y: 110, w: 600, size: 36, color: '#ffe39a' }), 'fade', .3);
+  anim(dual(D.shop.owner, { x: lx, y: 160, w: 600, size: 80, font: FO, fill: CREAM, stroke: P.d2, sw: 10 }), flip ? 'fromR' : 'fromL', .5);
+  anim(chip(D.greeting, { x: lx, y: 300, w: 600, size: 28, bg: 'rgba(255,240,200,.95)', color: P.acc2, border: '3px solid #e8b03a' }), 'fade', 2);
+  const ph = phonesCol({ x: X(1400, 460), y: 110, size: 44, color: '#fff3d6', k: '#ffcf5a', lh: 1.25 });
+  anim(ph, flip ? 'fromL' : 'fromR', .6);
+  // Name scroll across the middle.
+  anim(add(`<svg class="abs" style="left:330px;top:450px;overflow:visible" width="1260" height="230"><defs><linearGradient id="sc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.accL}"/><stop offset=".5" stop-color="${P.acc}"/><stop offset="1" stop-color="${P.acc2}"/></linearGradient></defs>
+    <path d="M-70 40 H60 V200 H-70 L-30 120Z" fill="${P.acc2}" stroke="url(#gold)" stroke-width="4"/><path d="M1330 40 H1200 V200 H1330 L1290 120Z" fill="${P.acc2}" stroke="url(#gold)" stroke-width="4"/>
+    <rect x="20" y="0" width="1220" height="210" rx="105" fill="url(#sc)" stroke="url(#gold)" stroke-width="8"/><rect x="38" y="16" width="1184" height="178" rx="89" fill="none" stroke="#ffe39a" stroke-width="2" stroke-dasharray="2 10"/></svg>`), 'pop', .8, 1);
+  anim(dual(D.shop.name, { x: 400, y: 456, w: 1120, size: 160, stroke: '#3a1a02', sw: 14, shine: true }), 'pop', 1, 1);
+  anim(txt(D.shop.line1, { x: 360, y: 700, w: 1200, size: 62, color: '#fff3d6' }), 'rise', 1.3);
+  anim(chip(D.shop.line2, { x: 360, y: 800, w: 1200, size: 48, bg: GOLD, color: P.acc2, border: '3px solid #fff3c0' }), 'pop', 1.6, .8);
+  // Metals at the sides, diyas at the bottom corners.
+  anim(img('goldbust', `left:${X(10, 270)}px;top:440px;height:255px`), flip ? 'fromR' : 'fromL', .9);
+  anim(img('silverbust', `left:${X(1585, 330)}px;top:450px;height:255px`), flip ? 'fromL' : 'fromR', .9);
+  [60, 220, 380].forEach((x, i) => { anim(add(`<div class="abs" style="left:${x}px;top:${800 + (i % 2) * 30}px">${diya(130)}</div>`), 'rise', 1.6 + i * .15); });
+  [1410, 1570, 1730].forEach((x, i) => { anim(add(`<div class="abs" style="left:${x - 20}px;top:${800 + ((i + 1) % 2) * 30}px">${diya(130)}</div>`), 'rise', 1.6 + i * .15); });
+  document.querySelectorAll('.flame').forEach((f, i) => loop(f, 'flicker', .9 + (i % 3) * .2, -i * .3));
+  address({ kind: 'strip', bg: P.d1, bg2: P.d2, size: 50 });
+  sparkles([[700, 120], [1220, 140], [600, 380], [1320, 400], [X(160, 0), 470], [X(1720, 0), 480]]);
+}
+
+function modern(flip) {
+  const X = (x, w) => (flip ? 1920 - x - w : x);
+  bgSvg(`<rect width="1920" height="1080" fill="${P.l1}"/>`);
+  add(`<div class="abs" style="left:0;top:0">${pattern('dots', P.acc, .07, 1920, 1080)}</div>`);
+  const poly = flip ? 'polygon(0 0, 820px 0, 960px 100%, 0 100%)' : 'polygon(1100px 0, 1920px 0, 1920px 100%, 960px 100%)';
+  anim(add(`<div class="abs" style="left:0;top:0;width:1920px;height:1080px;clip-path:${poly};background:linear-gradient(150deg, ${P.acc}, ${P.acc2})">${pattern(D.pattern, '#ffffff', .10, 1920, 1080, 1.3)}</div>`), 'fade', 0, .8);
+  const bx = X(1440, 0);
+  add(`<svg class="abs" style="left:${bx - 330}px;top:${430 - 330}px" width="660" height="660"><circle cx="330" cy="330" r="320" fill="none" stroke="url(#gold)" stroke-width="10"/><circle cx="330" cy="330" r="290" fill="rgba(255,255,255,.1)"/></svg>`);
+  loop(add(`<div class="abs" style="left:${bx - 360}px;top:${430 - 360}px">${mandala(360, '#ffe39a', .35)}</div>`), 'spin', 70, 0, 'linear');
+  anim(img('goldbust', `left:${bx - 300}px;top:260px;height:380px`), 'rise', .6);
+  anim(img('silverbust', `left:${bx - 20}px;top:300px;height:330px`), 'rise', .8);
+  anim(img('goldcoins', `left:${bx - 140}px;top:640px;height:110px`), 'pop', 1.1, .7);
+  anim(txt(D.greeting, { x: bx - 420, y: 800, w: 840, size: 34, color: '#fff', ls: '.05em' }), 'fade', 1.8);
+  // Ganesh medallion + blessing.
+  const gx = X(80, 220);
+  add(`<svg class="abs" style="left:${gx}px;top:40px" width="230" height="230"><circle cx="115" cy="115" r="110" fill="${P.l2}" stroke="url(#gold)" stroke-width="6"/></svg>`);
+  anim(img('ganesh', `left:${gx + 30}px;top:52px;height:210px`), 'pop', .2, 1);
+  const tx = flip ? 1000 : 100, tw = 860, al = flip ? 'right' : 'left';
+  anim(txt(D.shop.blessing, { x: flip ? tx : 340, y: flip ? 80 : 110, w: flip ? tw - 260 : 620, size: 36, color: P.acc, align: al }), 'fade', .3);
+  anim(dual(D.shop.owner, { x: tx, y: 290, w: tw, size: 64, font: FO, fill: `linear-gradient(${P.acc}, ${P.acc2})`, stroke: 'transparent', sw: 0, shadow: 'none', align: al, ls: D.lang === 'en' ? '.06em' : '0' }), 'fromL', .4);
+  anim(dual(D.shop.name, { x: tx - 10, y: 375, w: tw + 20, size: 150, fill: `linear-gradient(180deg, ${P.ink}, ${P.acc2})`, stroke: '#ffffff', sw: 6, shadow: 'drop-shadow(0 6px 8px rgba(0,0,0,.18))', align: al }), 'fromL', .6, 1.1);
+  add(`<div class="abs" style="left:${flip ? tx + tw - 160 : tx + 10}px;top:585px;width:160px;height:10px;background:linear-gradient(90deg,#b07a18,#ffe28a,#b07a18);border-radius:5px"></div>`);
+  anim(txt(D.shop.line1, { x: tx, y: 615, w: tw, size: 56, color: P.ink, align: al }), 'rise', 1);
+  anim(chip(D.shop.line2, { x: tx, y: 705, w: tw, size: 42, bg: 'transparent', color: P.acc, border: `4px solid ${P.acc}`, shadow: 'none', align: al }), 'rise', 1.2);
+  // Numbers as two small cards.
+  const card = (x, icon, label, nums) => add(`<div class="abs" style="left:${x}px;top:800px;padding:14px 26px;border-radius:18px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.12);font-family:Montserrat;font-weight:800;font-size:34px;color:${P.ink};line-height:1.3">
+    <div style="color:${P.acc};font-size:26px;letter-spacing:.08em"><span class="ic">${ICON[icon]}</span>${label}</div>${nums.map((n) => `<div>${n}</div>`).join('')}</div>`);
+  const cx0 = flip ? 1030 : 100;
+  anim(card(cx0, 'phone', 'PH.', D.landlines), 'rise', 1.4);
+  anim(card(cx0 + 270, 'mobile', 'M.', D.mobiles.slice(0, 2)), 'rise', 1.5);
+  anim(card(cx0 + 580, 'mobile', 'M.', [D.mobiles[2]]), 'rise', 1.6);
+  address({ kind: 'line', y: 990, h: 90, bg: P.ink, size: 44, city: '#ffcf3a' });
+  sparkles([[bx - 200, 300], [bx + 180, 380], [bx - 60, 680], [bx + 250, 600]]);
+}
+
+function showcase(flip) {
+  bgSvg(`<defs><radialGradient id="sb" cx="50%" cy="60%" r="80%"><stop offset="0" stop-color="${P.d1}"/><stop offset="1" stop-color="${P.d2}"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#sb)"/>`);
+  add(`<div class="abs" style="left:0;top:0">${pattern(D.pattern, '#f5c85a', .09, 1920, 1080, 1.2)}</div>`);
+  const win = (cx, w, h, y, delay, content, glow) => {
+    const p = `M0 ${h} V${w / 2} A${w / 2} ${w / 2} 0 0 1 ${w} ${w / 2} V${h}Z`;
+    anim(add(`<svg class="abs" style="left:${cx - w / 2 - 14}px;top:${y - 14}px;overflow:visible" width="${w + 28}" height="${h + 28}"><path d="M0 ${h + 28} V${w / 2 + 14} A${w / 2 + 14} ${w / 2 + 14} 0 0 1 ${w + 28} ${w / 2 + 14} V${h + 28}Z" fill="url(#gold)"/></svg>`), 'pop', delay, .9);
+    const el = add(`<div class="abs" style="left:${cx - w / 2}px;top:${y}px;width:${w}px;height:${h}px;clip-path:path('${p}');background:radial-gradient(circle at 50% 55%, ${glow}, ${P.d2} 75%)">${content}</div>`);
+    anim(el, 'pop', delay, .9);
+    return el;
+  };
+  const sides = flip ? ['silver', 'gold'] : ['gold', 'silver'];
+  const art = { gold: `<img src="special/goldpile.png" style="left:60px;top:40px;height:420px"><img src="special/goldcoins.png" style="left:150px;top:330px;height:100px">`,
+    silver: `<img src="special/silverbust.png" style="left:-4px;top:140px;height:300px"><img src="special/diamonds.png" style="left:40px;top:330px;height:95px">` };
+  const glows = { gold: 'rgba(255,200,90,.65)', silver: 'rgba(220,230,255,.55)' };
+  win(420, 380, 390, 90, .3, art[sides[0]], glows[sides[0]]);
+  win(1500, 380, 390, 90, .5, art[sides[1]], glows[sides[1]]);
+  const mid = win(960, 440, 420, 60, .1, `<div class="abs" style="left:${220 - 300}px;top:${250 - 300}px">${rays(300, '#ffe39a', 32, .55)}</div><img src="special/ganesh.png" style="left:70px;top:50px;height:375px">`, 'rgba(255,210,110,.8)');
+  loop(mid.firstChild, 'spin', 40, 0, 'linear');
+  anim(txt(D.shop.blessing, { x: 560, y: 6, w: 800, size: 32, color: '#ffe39a' }), 'fade', .6);
+  anim(chip(D.greeting, { x: 560, y: 458, w: 800, size: 26, bg: 'linear-gradient(180deg, #fff7d6, #f3d27a)', color: P.acc2, border: '3px solid #b8862b' }), 'rise', 2);
+  anim(dual(D.shop.owner, { x: 160, y: 515, w: 1600, size: 66, font: FO, fill: CREAM, stroke: P.d2, sw: 10 }), 'rise', .8);
+  anim(dual(D.shop.name, { x: 160, y: 585, w: 1600, size: 150, stroke: '#3a1a02', sw: 16, shine: true }), 'pop', 1, 1.1);
+  anim(txt(D.shop.line1, { x: 160, y: 818, w: 780, size: 48, color: '#fff3d6', align: 'right' }), 'fromL', 1.3);
+  anim(chip(D.shop.line2, { x: 980, y: 810, w: 780, size: 42, bg: `linear-gradient(180deg, ${P.accL}, ${P.acc})`, color: '#fff', border: '3px solid #e8b03a', align: 'left' }), 'fromR', 1.4);
+  anim(phonesRow({ x: 160, y: 900, w: 1600, size: 38, color: '#fff3d6', k: '#f0c050' }), 'rise', 1.7);
+  address({ kind: 'ribbon', bg: P.d1, size: 48 });
+  sparkles([[300, 200], [540, 380], [1380, 220], [1620, 380], [800, 140], [1120, 160]]);
+}
+
+function fitWidth(el, maxW, size, target) {
+  el.style.fontSize = size + 'px';
+  const w = () => { const r = document.createRange(); r.selectNodeContents(target); return r.getBoundingClientRect().width; };
+  while (w() > maxW && size > 14) { size -= 2; el.style.fontSize = size + 'px'; }
+}
+
+window.render = async (d) => {
+  D = d; R = rng(d.seed * 11 + 5); fits = [];
+  S = document.getElementById('stage');
+  const g = d.design;
+  P = PALETTES[g.palette % PALETTES.length];
+  const fl = FONTS[d.lang];
+  FD = fl[g.font % fl.length]; FO = fl[(g.font + 3) % fl.length];
+  D.pattern = PATTERNS[g.pattern % PATTERNS.length];
+  document.body.className = d.lang;
+  LAYOUTS[g.layout % LAYOUTS.length](g.flip % 2 === 1);
+  document.body.offsetHeight;
+  await document.fonts.ready;
+  window.seek(6000);
+  for (const [el, w, s, t] of fits) fitWidth(el, w, s, t);
+  return true;
+};
+
+window.seek = (ms) => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } };
+</script>
+<style>
 @keyframes pop { 0% { opacity: 0; transform: scale(.5); } 70% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
 @keyframes fromL { from { opacity: 0; transform: translateX(-500px); } to { opacity: 1; transform: none; } }
 @keyframes fromR { from { opacity: 0; transform: translateX(500px); } to { opacity: 1; transform: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(80px); } to { opacity: 1; transform: none; } }
 @keyframes drop { from { opacity: 0; transform: translateY(-120px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes glow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 200, 80, 0)); } 50% { filter: drop-shadow(0 0 22px rgba(255, 200, 80, .9)); } }
-@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes spinr { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+@keyframes swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.92, 1.08); } 60% { transform: scale(1.06, .95); } }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
-.spark { position: absolute; width: 46px; height: 46px; animation: twinkle 1.8s ease-in-out infinite; }
+@keyframes shine { 0% { background-position: 150% 0; } 50%, 100% { background-position: -60% 0; } }
 </style>
-</head>
-<body>
-<svg id="marble" width="1920" height="1080"></svg>
-<div id="stage"></div>
-
-<script>
-function rng(seed) { seed = (Math.abs(seed) % 2147483646) + 1; return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
-// Marble tint, name plate colours, navy tone.
-const LOOKS = [
-  { m1: '#fffdf8', m2: '#efe6d6', vein: '#c9b48a', plate1: '#c0141c', plate2: '#6e0409', navy: '#13216a' },
-  { m1: '#fff7f2', m2: '#f3dcd2', vein: '#c99b86', plate1: '#9e0c3a', plate2: '#4f0420', navy: '#2a0f4f' },
-  { m1: '#fbfbfd', m2: '#dfe3ea', vein: '#9aa3b4', plate1: '#0f3a8a', plate2: '#06173f', navy: '#0b1d4d' },
-  { m1: '#fffbea', m2: '#f2e2b4', vein: '#c4a35a', plate1: '#0d6b45', plate2: '#043222', navy: '#0b3b2a' },
-  { m1: '#fdf9ff', m2: '#e8ddf2', vein: '#b49ac8', plate1: '#5b1a8f', plate2: '#2a0748', navy: '#24104a' },
-  { m1: '#fffaf3', m2: '#f0dfc6', vein: '#c7a06a', plate1: '#b3360b', plate2: '#5a1503', navy: '#3a1405' },
-];
-const FONTS = {
-  gu: [['BalooBhai', 800], ['AnekGu', 800], ['MuktaVaani', 800]],
-  hi: [['Baloo', 800], ['AnekHi', 800], ['Mukta', 800]],
-  en: [['Cinzel', 900], ['Playfair', 900], ['Poppins', 800]],
-};
-const STAR = '<svg viewBox="0 0 24 24"><path fill="#fffbe6" d="M12 0 L13.6 10.4 L24 12 L13.6 13.6 L12 24 L10.4 13.6 L0 12 L10.4 10.4 Z"/></svg>';
-
-function marble(L, r) {
-  const veins = Array.from({ length: 9 }, () => {
-    let x = r() * 1920, y = -50, d = `M${x} ${y}`;
-    for (let k = 0; k < 9; k++) { x += (r() - .35) * 320; y += 140; d += ` Q${x + (r() - .5) * 200} ${y - 70} ${x} ${y}`; }
-    return `<path d="${d}" stroke="${L.vein}" stroke-width="${(1 + r() * 3).toFixed(1)}" fill="none" opacity="${(.25 + r() * .35).toFixed(2)}" filter="url(#rough)"/>`;
-  }).join('');
-  return `<defs><radialGradient id="mg" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="${L.m1}"/><stop offset="1" stop-color="${L.m2}"/></radialGradient>
-    <filter id="cloud"><feTurbulence type="fractalNoise" baseFrequency=".004 .009" numOctaves="4" seed="${Math.floor(r() * 99)}"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .48  0 0 0 0 .38  0 0 0 .5 0"/></filter>
-    <filter id="rough"><feTurbulence baseFrequency=".02" numOctaves="2" seed="${Math.floor(r() * 99)}"/><feDisplacementMap in="SourceGraphic" scale="30"/></filter>
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(255,226,140,.65)"/><stop offset="1" stop-color="rgba(255,226,140,0)"/></radialGradient></defs>
-    <rect width="1920" height="1080" fill="url(#mg)"/><rect width="1920" height="1080" filter="url(#cloud)" opacity=".35"/>${veins}
-    <ellipse cx="960" cy="470" rx="900" ry="380" fill="url(#glow)"/>`;
-}
-
-function plate(L) {
-  // Name plate with pointed ends, double gold frame and a deep gradient centre.
-  const p = (i) => `M${120 - i} ${30 + i} H${1180 + i} Q${1220 + i} ${30 + i} ${1235 + i} 70 L${1290 + i} 150 L${1235 + i} 230 Q${1220 + i} ${270 - i} ${1180 + i} ${270 - i} H${120 - i} Q${80 - i} ${270 - i} ${65 - i} 230 L${10 - i} 150 L${65 - i} 70 Q${80 - i} ${30 + i} ${120 - i} ${30 + i} Z`;
-  return `<svg width="1300" height="300" viewBox="0 0 1300 300" style="overflow:visible"><defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".35" stop-color="#e8b03a"/><stop offset=".6" stop-color="#9c6510"/><stop offset=".85" stop-color="#f7d66e"/><stop offset="1" stop-color="#b07a18"/></linearGradient>
-    <radialGradient id="red" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${L.plate1}"/><stop offset="1" stop-color="${L.plate2}"/></radialGradient></defs>
-    <path d="${p(0)}" transform="translate(0,14)" fill="rgba(0,0,0,.28)"/>
-    <path d="${p(0)}" fill="url(#gold)"/><path d="${p(-14)}" fill="url(#red)" stroke="#ffe08a" stroke-width="3"/><path d="${p(-24)}" fill="none" stroke="url(#gold)" stroke-width="4"/>
-    <circle cx="40" cy="150" r="12" fill="url(#gold)"/><circle cx="1260" cy="150" r="12" fill="url(#gold)"/></svg>`;
-}
-
-function ribbon(L) {
-  return `<svg width="600" height="100" viewBox="0 0 600 100" style="overflow:visible"><defs><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.plate1}"/><stop offset="1" stop-color="${L.plate2}"/></linearGradient></defs>
-    <path d="M-60 22 H40 V92 H-60 L-30 57 Z" fill="${L.plate2}"/><path d="M660 22 H560 V92 H660 L630 57 Z" fill="${L.plate2}"/>
-    <rect x="0" y="6" width="600" height="80" rx="10" fill="url(#rb)" stroke="url(#gold)" stroke-width="5"/>
-    <g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round">
-      <path d="M-90 47 C-140 10 -190 80 -240 47 M-150 47 c -10 -30 30 -40 30 -10"/><path d="M690 47 C740 10 790 80 840 47 M750 47 c 10 -30 -30 -40 -30 -10"/></g></svg>`;
-}
-
-function strip(L) {
-  return `<svg width="1920" height="108"><defs><linearGradient id="nv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.navy}"/><stop offset="1" stop-color="#050a26"/></linearGradient></defs>
-    <rect width="1920" height="108" fill="url(#gold)"/><rect y="7" width="1920" height="94" fill="url(#nv)"/>
-    <g fill="#f3c54a"><path d="M60 54 l22 -30 l22 30 l-22 30 z"/><path d="M1816 54 l22 -30 l22 30 l-22 30 z"/></g></svg>`;
-}
-
-function textWidth(el) { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; }
-function fitWidth(el, maxW, size, target = el) {
-  el.style.fontSize = size + 'px';
-  while (textWidth(target) > maxW && size > 14) { size -= 2; el.style.fontSize = size + 'px'; }
-}
-
-window.render = async (d) => {
-  const r = rng(d.seed * 11 + 5), L = LOOKS[d.design.look % LOOKS.length];
-  const [fam, wt] = FONTS[d.lang][d.design.font % 3];
-  const flip = d.design.flip % 2 === 1;   // gold on the right, silver on the left
-  document.body.className = d.lang;
-  const root = document.documentElement.style;
-  root.setProperty('--disp', `"${fam}", "Poppins", sans-serif`); root.setProperty('--dispw', wt);
-  for (const k of ['plate1', 'plate2', 'navy']) root.setProperty('--' + k, L[k]);
-  document.getElementById('marble').innerHTML = marble(L, r);
-
-  const X = (x, w) => (flip ? 1920 - x - w : x);   // mirror horizontally when flipped
-  const S = document.getElementById('stage');
-  const add = (html) => { S.insertAdjacentHTML('beforeend', html); return S.lastElementChild; };
-  const anim = (el, name, delay, dur = 1) => { el.style.animation = `${name} ${dur}s cubic-bezier(.2,.8,.25,1) ${delay}s both`; return el; };
-  const sideIn = (left) => ((left !== flip) ? 'fromL' : 'fromR');
-
-  // Ganesh at the top corner, with a soft golden halo.
-  add(`<div class="abs" style="left:${X(0, 420)}px;top:-10px;width:420px;height:440px;background:radial-gradient(circle at 50% 45%, rgba(255,214,120,.7), transparent 65%)"></div>`);
-  anim(add(`<img src="special/ganesh.png" style="left:${X(40, 340)}px;top:6px;height:460px">`), 'drop', .1, 1.1);
-
-  // Gold side: bars, coins and bangles, gold necklace bust.
-  anim(add(`<img src="special/goldpile.png" style="left:${X(-20, 340)}px;top:448px;height:540px;${flip ? 'transform:scaleX(-1)' : ''}">`), sideIn(true), .4);
-  anim(add(`<img src="special/goldbust.png" style="left:${X(200, 360)}px;top:560px;height:350px">`), sideIn(true), .6);
-  anim(add(`<img src="special/goldcoins.png" style="left:${X(540, 150)}px;top:840px;height:78px">`), 'pop', 1.4, .7);
-  // Silver side: bars, diamond necklace bust, ring and diamonds.
-  anim(add(`<img src="special/silverbars.png" style="left:${X(1560, 380)}px;top:300px;height:250px;${flip ? 'transform:scaleX(-1)' : ''}">`), sideIn(false), .4);
-  anim(add(`<img src="special/silverbust.png" style="left:${X(1500, 420)}px;top:520px;height:330px">`), sideIn(false), .6);
-  anim(add(`<img src="special/diamonds.png" style="left:${X(1300, 520)}px;top:772px;height:150px">`), 'pop', 1.2, .8);
-
-  // Text block (centre).
-  const bless = add('<div id="bless" class="abs"></div>'); bless.textContent = d.shop.blessing; anim(bless, 'fade', .2);
-  const owner = add(`<div id="owner" class="dual" style="left:${flip ? 520 : 400}px;width:1000px;top:58px"><span class="under"></span><span class="over"></span></div>`);
-  owner.querySelectorAll('span').forEach(s => s.textContent = d.shop.owner); anim(owner, 'pop', .3, 1);
-  const ph = add(`<div id="phones" style="left:${flip ? 60 : 1490}px;${flip ? 'border-left:none;border-right:5px solid var(--plate1);padding-left:0;padding-right:24px;text-align:right' : ''}"></div>`);
-  ph.innerHTML = [['Ph. :', d.landlines[0]], [':', d.landlines[1]], ['M. :', d.mobiles[0]], [':', d.mobiles[1]], [':', d.mobiles[2]]]
-    .map(([k, v]) => `<div class="row" style="${flip ? 'justify-content:flex-end' : ''}"><span class="k" style="text-align:right">${k}</span><span>${v}</span></div>`).join('');
-  anim(ph, flip ? 'fromL' : 'fromR', .5);
-
-  const pl = add(`<div class="abs" style="left:310px;top:300px">${plate(L)}</div>`); anim(pl, 'pop', .7, 1);
-  pl.firstElementChild.style.animation = 'glow 2.6s 2s ease-in-out infinite';
-  const shop = add('<div id="shop" class="dual" style="left:380px;width:1160px;top:330px"><span class="under"></span><span class="over"></span><span class="shine"></span></div>');
-  shop.querySelectorAll('span').forEach(s => s.textContent = d.shop.name); anim(shop, 'pop', 1, 1);
-
-  const trade = add('<div id="trade" class="abs"></div>'); trade.textContent = d.shop.line1; anim(trade, 'rise', 1.4);
-  anim(add(`<div id="ribbon" class="abs">${ribbon(L)}</div>`), 'pop', 1.7, .8);
-  const rt = add('<div id="ribbontext" class="abs"></div>'); rt.textContent = d.shop.line2; anim(rt, 'pop', 1.8, .8);
-  const greet = add('<div id="greet" class="abs"><span></span></div>'); greet.firstChild.textContent = d.greeting; anim(greet, 'rise', 2.1);
-
-  // GST and bank details were taken off the ads on 2026-12-05 (Harsh); show_bank brings the bank line back.
-  let bank = null;
-  if (d.show_bank) {
-    const b = d.bank;
-    bank = add('<div id="bank" class="abs"></div>');
-    bank.innerHTML = [['BANK', `${b.bank}, ${b.branch}`], ['A/C', b.account], ['IFSC', b.ifsc], ['NAME', b.name]].map(([k, v]) => `<span><b>${k}</b>${v}</span>`).join('');
-    anim(bank, 'fade', 2.3);
-  }
-  anim(add(`<div id="strip" class="abs">${strip(L)}</div>`), 'rise', .2);
-  const addr = add('<div id="addr" class="abs"><span class="t"></span><span class="city"></span></div>');
-  // Highlight the city (the last part of the address) like the printed banner.
-  const parts = d.shop.addr.replace(/[.।]$/, '').split(/,\s*/);
-  addr.querySelector('.t').textContent = parts.slice(0, -1).join(', ') + ',';
-  addr.querySelector('.city').textContent = parts[parts.length - 1] + '.';
-  anim(addr, 'rise', .3);
-
-  // Sparkles on the metals.
-  const spots = [[X(120, 0), 560], [X(300, 0), 700], [X(470, 0), 640], [X(1650, 0), 380], [X(1720, 0), 640], [X(1420, 0), 800], [X(1600, 0), 820], [X(250, 0), 860]];
-  spots.forEach(([x, y], i) => { const s = add(`<div class="spark" style="left:${x - 23}px;top:${y - 23}px;animation-delay:-${(r() * 1.8).toFixed(2)}s;animation-duration:${(1.4 + r()).toFixed(2)}s">${STAR}</div>`); });
-
-  document.body.offsetHeight;
-  await document.fonts.ready;
-  window.seek(6000);
-  fitWidth(owner, 980, d.lang === 'en' ? 120 : 150, owner.querySelector('.over'));
-  fitWidth(shop, 1080, d.lang === 'en' ? 120 : 160, shop.querySelector('.over'));
-  fitWidth(trade, 820, 66, trade);
-  fitWidth(rt, 540, 50, rt);
-  fitWidth(greet, 1000, 38, greet.firstChild);
-  fitWidth(addr, 1640, 52, addr);
-  if (bank) fitWidth(bank, 1780, 23, bank);
-  // Keep the owner's name and the shop name vertically centred in their boxes after shrinking.
-  return true;
-};
-
-window.seek = (ms) => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } };
-</script>
 </body>
 </html>
