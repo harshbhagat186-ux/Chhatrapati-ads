@@ -33,8 +33,8 @@ async function main() {
   if (reel) {
     const total = Math.round(Number(seconds) * FPS);
     const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-      '-i', wav, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-      '-vf', `fade=t=out:st=${Number(seconds) - 0.6}:d=0.6`, '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', reel],
+      '-i', wav, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p',
+      '-vf', `fade=t=out:st=${Number(seconds) - 0.6}:d=0.6`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', reel],
       { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg ' + c)))));
     for (let i = 0; i < total; i++) {

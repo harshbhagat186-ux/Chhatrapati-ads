@@ -81,6 +81,9 @@ def render(spec, photo, reel, wav, music_key=None):
     spec_file.unlink()
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", "4", "-i", str(reel), "-frames:v", "1",
                     "-vf", "scale=540:-2", "-q:v", "4", str(reel.with_suffix(".thumb.jpg"))], check=True)
+    # Small preview of the photo for the app's grid (the full-HD photo stays for saving and sharing).
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(photo),
+                    "-vf", "scale='if(gt(iw,ih),960,540)':-2", "-q:v", "4", str(photo.with_suffix(".thumb.jpg"))], check=True)
 
 
 def special_design(o):

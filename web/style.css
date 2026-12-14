@@ -70,3 +70,5 @@ main { padding: 4px 12px calc(24px + var(--safe-b)); max-width: 900px; margin: 0
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); z-index: 30; max-width: 90vw;
   background: rgba(30,20,15,.92); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; text-align: center; }
+.vstage { position: relative; }
+.vload { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; background: rgba(0,0,0,.6); padding: 8px 14px; border-radius: 16px; font-size: 14px; }

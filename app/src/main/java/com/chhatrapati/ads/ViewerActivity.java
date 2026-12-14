@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -148,40 +147,82 @@ public class ViewerActivity extends BaseActivity {
         render();
     }
 
+    private Fetcher.Listener watching;
+
+    /**
+     * Shows the small preview at once, then the full-HD file. The full file is downloaded once into the
+     * share folder and played or shown from there, so Share and Save afterwards need no new download.
+     */
     private void render() {
         Item it = items.get(pos);
         title.setText(it.label() + "  " + it.title);
         counter.setText((pos + 1) + "/" + items.size());
         onSavedStateChanged();
         stage.removeAllViews();
+        if (watching != null) Fetcher.get(this).forget(watching);
 
-        ProgressBar spin = new ProgressBar(this);
-        stage.addView(spin, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
+        ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        stage.addView(preview, new FrameLayout.LayoutParams(-1, -1));
+        if (!it.thumb.isEmpty()) ImageLoader.get(this).load(it.thumb, preview, 540);
 
-        if (it.isVideo()) {
-            VideoView video = new VideoView(this);
-            MediaController mc = new MediaController(this);
-            mc.setAnchorView(video);
-            video.setMediaController(mc);
-            video.setOnPreparedListener(mp -> {
-                spin.setVisibility(View.GONE);
-                mp.setLooping(true);
-                video.start();
-            });
-            video.setOnErrorListener((mp, what, extra) -> {
-                spin.setVisibility(View.GONE);
-                Saver.toast(this, L.t("Video couldn't play, check internet", "वीडियो नहीं चल पाया, इंटरनेट चेक करें"));
-                return true;
-            });
-            video.setVideoURI(Uri.parse(it.url));
-            stage.addView(video, 0, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        } else {
-            ImageView img = new ImageView(this);
-            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            // Drawn above the spinner, so the loaded poster covers it.
-            stage.addView(img, new FrameLayout.LayoutParams(-1, -1));
-            ImageLoader.get(this).load(it.url, img, 1080);
-        }
+        LinearLayout wait = new LinearLayout(this);
+        wait.setOrientation(LinearLayout.VERTICAL);
+        wait.setGravity(Gravity.CENTER);
+        wait.addView(new ProgressBar(this), new LinearLayout.LayoutParams(dp(40), dp(40)));
+        TextView pct = new TextView(this);
+        pct.setTextColor(Color.WHITE);
+        pct.setShadowLayer(4, 0, 0, Color.BLACK);
+        pct.setGravity(Gravity.CENTER);
+        wait.addView(pct);
+        stage.addView(wait, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        final int shownPos = pos;
+        watching = new Fetcher.Listener() {
+            @Override
+            public void onProgress(int percent) {
+                if (percent >= 0) pct.setText(percent + "%");
+            }
+
+            @Override
+            public void onDone(java.io.File file) {
+                if (shownPos != pos || isFinishing() || isDestroyed()) return;
+                if (file == null) {
+                    wait.setVisibility(View.GONE);
+                    Saver.toast(ViewerActivity.this, L.t("Couldn't load, check internet", "लोड नहीं हो पाया, इंटरनेट चेक करें"));
+                    return;
+                }
+                if (it.isVideo()) {
+                    VideoView video = new VideoView(ViewerActivity.this);
+                    MediaController mc = new MediaController(ViewerActivity.this);
+                    mc.setAnchorView(video);
+                    video.setMediaController(mc);
+                    video.setOnPreparedListener(mp -> {
+                        wait.setVisibility(View.GONE);
+                        preview.setVisibility(View.GONE);
+                        mp.setLooping(true);
+                        video.start();
+                    });
+                    video.setOnErrorListener((mp, what, extra) -> {
+                        wait.setVisibility(View.GONE);
+                        Saver.toast(ViewerActivity.this, L.t("Video couldn't play", "वीडियो नहीं चल पाया"));
+                        return true;
+                    });
+                    video.setVideoPath(file.getPath());
+                    stage.addView(video, 0, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+                } else {
+                    wait.setVisibility(View.GONE);
+                    ImageLoader.get(ViewerActivity.this).loadFile(file, preview, 1080);
+                }
+            }
+        };
+        Fetcher.get(this).fetch(it, watching);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (watching != null) Fetcher.get(this).forget(watching);
+        super.onDestroy();
     }
 
     @Override

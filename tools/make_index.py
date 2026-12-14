@@ -2,7 +2,8 @@
 """Builds index.json (what the app shows) from the repo's GitHub Releases.
 
 Each daily batch is a release tagged YYYY-MM-DD whose assets are the photos (.png/.jpg)
-and reels (.mp4). A video's poster frame is an asset named <video-stem>.thumb.jpg.
+and reels (.mp4). A small preview of each is an asset named <stem>.thumb.jpg
+(the reel's poster frame, or a scaled-down photo).
 The release tagged "app" holds the latest APK; its notes carry "versionCode: N".
 
 Usage: GITHUB_TOKEN=... python3 tools/make_index.py owner/repo > index.json
@@ -78,8 +79,10 @@ def main(repo):
                 videos.append({"type": "video", "file": versioned(name, ids[name]), "title": title_for(name),
                                "url": assets[name], "thumb": thumb})
             elif low.endswith(PHOTO_EXT):
+                # Small preview for the grid when there is one; the full-HD photo otherwise.
+                thumb = assets.get(name.rsplit(".", 1)[0] + ".thumb.jpg", assets[name])
                 photos.append({"type": "photo", "file": versioned(name, ids[name]), "title": title_for(name),
-                               "url": assets[name], "thumb": assets[name]})
+                               "url": assets[name], "thumb": thumb})
         if photos or videos:
             days.append({"date": tag, "items": photos + videos})
     days.sort(key=lambda d: d["date"], reverse=True)

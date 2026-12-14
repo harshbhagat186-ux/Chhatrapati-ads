@@ -71,35 +71,46 @@
       if (!r.ok) throw new Error(r.status); return r.json();
     });
   }
+  // The list shows at once from what this phone saw last time; the site list and the live GitHub list
+  // then fill in, each as soon as it arrives (the live one can be slow, so nothing waits for it).
+  var siteDays = null, liveIdx = null, shownKey = "";
+  function merged() {
+    var out = siteDays ? siteDays.slice() : [];
+    // Ads published after the site was last rebuilt: show them from GitHub directly.
+    if (liveIdx && liveIdx.days) {
+      var have = {}; out.forEach(function (d) { have[d.date] = true; });
+      liveIdx.days.forEach(function (d) {
+        if (have[d.date]) return;
+        out.push({ date: d.date, items: d.items.map(function (it) {
+          var wide = /banner/.test(it.file);
+          return { type: it.type, title: it.title, name: it.file.replace(/\.\d+\.(\w+)$/, ".$1"), url: it.url,
+                   thumb: it.thumb, w: wide ? 1920 : 1080, h: wide ? 1080 : 1920 };
+        }) });
+      });
+    }
+    out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    return out;
+  }
+  function show(list) {
+    var key = JSON.stringify(list);
+    if (key === shownKey) return; // nothing new: keep the screen as it is
+    shownKey = key;
+    days = list;
+    try { localStorage.setItem("days", key); } catch (e) { /* full */ }
+    render();
+  }
   function load() {
     $("refresh").classList.add("spin");
-    var site = getJSON("data.json?t=" + Date.now());
-    var live = getJSON(LIVE_INDEX + "?t=" + Date.now()).catch(function () { return null; });
-    Promise.all([site.catch(function () { return null; }), live]).then(function (r) {
-      var data = r[0], idx = r[1];
-      if (!data && !idx) throw new Error("no data");
-      var out = data ? data.days.slice() : [];
-      // Ads published after the site was last rebuilt: show them from GitHub directly.
-      if (idx && idx.days) {
-        var have = {}; out.forEach(function (d) { have[d.date] = true; });
-        idx.days.forEach(function (d) {
-          if (have[d.date]) return;
-          out.push({ date: d.date, items: d.items.map(function (it) {
-            var wide = /banner/.test(it.file);
-            return { type: it.type, title: it.title, name: it.file.replace(/\.\d+\.(\w+)$/, ".$1"), url: it.url,
-                     thumb: it.thumb, w: wide ? 1920 : 1080, h: wide ? 1080 : 1920 };
-          }) });
-        });
-      }
-      out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-      days = out;
-      try { localStorage.setItem("days", JSON.stringify(days)); } catch (e) { /* full */ }
-      render();
-    }).catch(function () {
-      var cached = localStorage.getItem("days");
-      if (cached) { days = JSON.parse(cached); render(); }
-      else $("list").innerHTML = '<p class="msg">' + t("noList") + "</p>";
-    }).then(function () { $("refresh").classList.remove("spin"); });
+    var site = getJSON("data.json?t=" + Date.now()).then(function (d) { siteDays = d.days; show(merged()); });
+    var live = getJSON(LIVE_INDEX + "?t=" + Date.now()).then(function (d) { liveIdx = d; if (siteDays) show(merged()); });
+    // If the site list fails, the live list alone is still worth showing.
+    live.catch(function () {}).then(function () { return site; }).catch(function () {
+      if (liveIdx) show(merged());
+    });
+    Promise.all([site.catch(function () { return "x"; }), live.catch(function () { return "x"; })]).then(function (r) {
+      $("refresh").classList.remove("spin");
+      if (r[0] === "x" && r[1] === "x" && !days.length) $("list").innerHTML = '<p class="msg">' + t("noList") + "</p>";
+    });
   }
 
   /* ---------- list ---------- */
@@ -250,9 +261,23 @@
     if (it.type === "video") {
       m = el("video");
       m.controls = true; m.playsInline = true; m.setAttribute("playsinline", ""); m.autoplay = true;
-      m.preload = "auto";
       if (it.thumb) m.poster = it.thumb;
-      m.src = it.url;
+      if (isLocal(it)) {
+        // Download the reel once and play that same file: Save and Share are then instant,
+        // instead of the player and the share button each downloading it.
+        var vid = m;
+        var spin = el("div", "vload", t("loading"));
+        stage.appendChild(spin);
+        getFile(it).then(function (f) {
+          if (flat[cur] !== it) return;
+          spin.remove();
+          vid.src = URL.createObjectURL(f);
+          vid.play().catch(function () {});
+        }, function () { spin.textContent = t("fail"); });
+      } else {
+        m.preload = "auto";
+        m.src = it.url;
+      }
     } else {
       m = el("img"); m.alt = label(it); m.src = it.url;
     }
@@ -270,6 +295,8 @@
   }
   function closeViewer(fromPop) {
     if ($("viewer").hidden) return;
+    var v = $("vstage").querySelector("video");
+    if (v) v.pause();
     $("vstage").innerHTML = "";
     $("viewer").hidden = true;
     document.body.style.overflow = "";
@@ -281,6 +308,10 @@
   }
 
   /* ---------- wiring ---------- */
+  try {
+    var saved = localStorage.getItem("days");
+    if (saved) { shownKey = saved; days = JSON.parse(saved); }
+  } catch (e) { days = []; }
   function applyLang() {
     document.documentElement.lang = hindi ? "hi" : "en";
     $("lang").textContent = hindi ? "English" : "हिंदी";
@@ -319,5 +350,6 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   if (location.hash === "#view") history.replaceState(null, "", location.pathname);
   applyLang();
+  if (days.length) render();
   load();
 })();
