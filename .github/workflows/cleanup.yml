@@ -1,0 +1,41 @@
+name: Remove old ad days
+
+# Deletes the daily releases (and their tags) dated before KEEP_FROM, then rebuilds index.json and the web app.
+# Runs once when this file changes on main, or by hand with another date.
+# 2026-12-14: Harsh chose to remove 29 Oct - 4 Dec 2026 (old design that still showed GST and bank details).
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/cleanup.yml"]
+  workflow_dispatch:
+    inputs:
+      keep_from:
+        description: "Keep days from this date on (YYYY-MM-DD); older days are deleted"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  KEEP_FROM: ${{ inputs.keep_from || '2026-12-05' }}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old days
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [[ "$KEEP_FROM" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad date $KEEP_FROM"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name' \
+            | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | while read -r tag; do
+              if [[ "$tag" < "$KEEP_FROM" ]]; then
+                gh release delete "$tag" --cleanup-tag --yes -R "$GITHUB_REPOSITORY" && echo "deleted $tag"
+              fi
+            done
+      - name: Rebuild index.json and the web app
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run index.yml -R "$GITHUB_REPOSITORY" --ref main
