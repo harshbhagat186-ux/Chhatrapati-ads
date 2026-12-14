@@ -47,6 +47,7 @@ public class MainActivity extends BaseActivity {
     private Item.Index index;
     private final List<Runnable> savedRefreshers = new ArrayList<>();
     private ScrollView scroll;
+    private boolean updateOffered;
     private String shownJson;
     private int daysShown;
     /** Days added to the screen at a time; more are added as the user scrolls down. */
@@ -63,8 +64,8 @@ public class MainActivity extends BaseActivity {
         updateBanner.setBackgroundColor(Color.parseColor("#FFF3C4"));
         updateBanner.setTextColor(INK);
         updateBanner.setPadding(dp(16), dp(10), dp(16), dp(10));
-        updateBanner.setText(L.t("New version available: tap here to download (if it won't install, uninstall the old app first)",
-                "नया वर्ज़न उपलब्ध है: यहाँ टैप करके डाउनलोड करें (इंस्टॉल न हो तो पुराना ऐप हटाकर इंस्टॉल करें)"));
+        updateBanner.setText(L.t("New version available: tap here to update",
+                "नया वर्ज़न उपलब्ध है: अपडेट करने के लिए यहाँ टैप करें"));
         updateBanner.setVisibility(View.GONE);
         root.addView(updateBanner);
 
@@ -210,8 +211,17 @@ public class MainActivity extends BaseActivity {
         }
         if (idx.appVersionCode > mine && !idx.appApkUrl.isEmpty()) {
             updateBanner.setVisibility(View.VISIBLE);
-            updateBanner.setOnClickListener(v ->
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(idx.appApkUrl))));
+            updateBanner.setOnClickListener(v -> Updater.start(this, idx.appApkUrl, idx.appVersionCode));
+            if (!updateOffered) {
+                updateOffered = true;
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle(L.t("New version available", "नया वर्ज़न उपलब्ध है"))
+                        .setMessage(L.t("Update the app now? Your ads and settings stay as they are.",
+                                "ऐप अभी अपडेट करें? आपके ऐड और सेटिंग वैसे ही रहेंगे।"))
+                        .setPositiveButton(L.t("Update", "अपडेट करें"), (d, w) -> Updater.start(this, idx.appApkUrl, idx.appVersionCode))
+                        .setNegativeButton(L.t("Later", "बाद में"), null)
+                        .show();
+            }
         } else {
             updateBanner.setVisibility(View.GONE);
         }

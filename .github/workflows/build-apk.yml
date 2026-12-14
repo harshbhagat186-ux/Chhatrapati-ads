@@ -32,6 +32,13 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             pass="$KEYSTORE_PASSWORD"
+          elif [ -n "$KEYSTORE_PASSWORD" ] && [ -f app/signing/release.p12 ]; then
+            # The app's permanent key: kept in the repo, locked with the KEYSTORE_PASSWORD secret.
+            # The same key on every build lets the app update itself without uninstalling.
+            cp app/signing/release.p12 "$RUNNER_TEMP/release.jks"
+            pass="$KEYSTORE_PASSWORD"
+            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/release.jks" -storepass "$pass" >/dev/null \
+              || { echo "KEYSTORE_PASSWORD does not open app/signing/release.p12"; exit 1; }
           else
             # No stored key yet: sign with a one-off key (updates then need uninstall + reinstall).
             pass="$(openssl rand -hex 16)"

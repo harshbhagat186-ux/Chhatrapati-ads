@@ -42,6 +42,7 @@ public class ShareProvider extends ContentProvider {
         String p = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
         if (p.endsWith(".mp4")) return "video/mp4";
         if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".apk")) return "application/vnd.android.package-archive";
         return "image/jpeg";
     }
 
