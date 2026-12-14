@@ -46,6 +46,11 @@ public class MainActivity extends BaseActivity {
     private TextView updateBanner;
     private Item.Index index;
     private final List<Runnable> savedRefreshers = new ArrayList<>();
+    private ScrollView scroll;
+    private String shownJson;
+    private int daysShown;
+    /** Days added to the screen at a time; more are added as the user scrolls down. */
+    private static final int DAYS_PER_STEP = 3;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -76,10 +81,13 @@ public class MainActivity extends BaseActivity {
         status.setVisibility(View.GONE);
         root.addView(status);
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> addMoreDaysIfNeeded());
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(10), dp(4), dp(10), dp(24));
+        // After each layout, fill the screen (and a screen more) with days if the list is still short.
+        list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> list.post(this::addMoreDaysIfNeeded));
         scroll.addView(list);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
@@ -88,10 +96,12 @@ public class MainActivity extends BaseActivity {
         if (cached != null) {
             try {
                 show(Item.Index.parse(cached));
+                shownJson = cached;
             } catch (Exception ignored) {
             }
         }
         refresh();
+        Executors.newSingleThreadExecutor().execute(() -> Fetcher.trim(this, 10));
         Reminder.schedule(this);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -162,7 +172,12 @@ public class MainActivity extends BaseActivity {
                 prefs().edit().putString("index", json).apply();
                 main.post(() -> {
                     spinner.setVisibility(View.GONE);
-                    show(idx);
+                    // Same list as on screen: keep it (no flicker, no reloading of pictures).
+                    if (index == null || !json.equals(shownJson)) {
+                        shownJson = json;
+                        show(idx);
+                    }
+                    prefetchNewestDay();
                 });
             } catch (Exception e) {
                 main.post(() -> {
@@ -184,7 +199,9 @@ public class MainActivity extends BaseActivity {
             status.setText(L.t("No batches yet.", "अभी कोई बैच नहीं है।"));
             status.setVisibility(View.VISIBLE);
         }
-        for (Item.Day day : idx.days) list.addView(dayCard(day));
+        // Only the newest few days are built now; older ones are added while scrolling down.
+        daysShown = 0;
+        addDays(DAYS_PER_STEP);
 
         int mine = 0;
         try {
@@ -198,6 +215,29 @@ public class MainActivity extends BaseActivity {
         } else {
             updateBanner.setVisibility(View.GONE);
         }
+    }
+
+    private void addDays(int n) {
+        if (index == null) return;
+        int end = Math.min(index.days.size(), daysShown + n);
+        for (; daysShown < end; daysShown++) list.addView(dayCard(index.days.get(daysShown)));
+    }
+
+    private void addMoreDaysIfNeeded() {
+        if (index == null || daysShown >= index.days.size() || list.getHeight() == 0) return;
+        int screen = getResources().getDisplayMetrics().heightPixels;
+        if (scroll.getScrollY() + scroll.getHeight() + screen > list.getHeight()) {
+            addDays(DAYS_PER_STEP);
+        }
+    }
+
+    /** Fetches the newest day's full-HD files in the background so Share opens at once. */
+    private void prefetchNewestDay() {
+        if (index == null || index.days.isEmpty()) return;
+        List<Item> items = new ArrayList<>(index.days.get(0).items);
+        // Reels first: they are the slow ones to share.
+        items.sort((a, b) -> Boolean.compare(!a.isVideo(), !b.isVideo()));
+        for (Item it : items) Fetcher.get(this).fetch(it, null);
     }
 
     private View dayCard(Item.Day day) {

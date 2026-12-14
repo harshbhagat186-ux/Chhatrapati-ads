@@ -20,6 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Add small previews to days that lack them
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pip install -q pillow
+          python3 tools/make_thumbs.py "${{ github.repository }}" 60 || echo "previews not added this time"
       - name: Build index.json from releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

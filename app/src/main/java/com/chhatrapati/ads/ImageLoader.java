@@ -10,14 +10,23 @@ import android.widget.ImageView;
 
 import java.io.File;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
-/** Small image loader with a memory cache and a disk cache of the original files. */
+/** Small image loader with a memory cache and a disk cache of the downloaded preview files. */
 final class ImageLoader {
     private static ImageLoader instance;
 
     private final File dir;
-    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    // Newest request first: the tiles on screen now load before ones scrolled past.
+    private final ExecutorService pool = new ThreadPoolExecutor(4, 4, 30, TimeUnit.SECONDS,
+            new LinkedBlockingDeque<Runnable>() {
+                @Override
+                public boolean offer(Runnable r) {
+                    return offerFirst(r);
+                }
+            });
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LruCache<String, Bitmap> mem;
 
@@ -49,6 +58,7 @@ final class ImageLoader {
         }
         view.setImageDrawable(null);
         pool.execute(() -> {
+            if (!key.equals(view.getTag())) return; // no longer wanted
             Bitmap b = null;
             try {
                 File f = new File(dir, Integer.toHexString(url.hashCode()) + "_" + url.length());
@@ -60,6 +70,24 @@ final class ImageLoader {
             if (result != null) mem.put(key, result);
             main.post(() -> {
                 if (key.equals(view.getTag()) && result != null) view.setImageBitmap(result);
+            });
+        });
+    }
+
+    /** Shows a file that is already on the phone, scaled to at most maxWidth pixels wide. */
+    void loadFile(File file, ImageView view, int maxWidth) {
+        String key = file.getPath() + "#" + maxWidth;
+        view.setTag(key);
+        Bitmap cached = mem.get(key);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        pool.execute(() -> {
+            Bitmap b = decode(file, maxWidth);
+            if (b != null) mem.put(key, b);
+            main.post(() -> {
+                if (key.equals(view.getTag()) && b != null) view.setImageBitmap(b);
             });
         });
     }
