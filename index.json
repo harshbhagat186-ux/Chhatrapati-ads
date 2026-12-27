@@ -1,6 +1,67 @@
 {
- "updated": "2026-12-26T01:14:48Z",
+ "updated": "2026-12-27T01:14:05Z",
  "days": [
+  {
+   "date": "2026-12-27",
+   "items": [
+    {
+     "type": "photo",
+     "file": "photo01-good-morning-gujarati.949591351.jpg",
+     "title": "Good morning gujarati",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo01-good-morning-gujarati.jpg?v=949591351",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo01-good-morning-gujarati.thumb.jpg?v=949591356"
+    },
+    {
+     "type": "photo",
+     "file": "photo02-good-morning-hindi.949591358.jpg",
+     "title": "Good morning hindi",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo02-good-morning-hindi.jpg?v=949591358",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo02-good-morning-hindi.thumb.jpg?v=949591361"
+    },
+    {
+     "type": "photo",
+     "file": "photo03-good-morning-english.949591355.jpg",
+     "title": "Good morning english",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo03-good-morning-english.jpg?v=949591355",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo03-good-morning-english.thumb.jpg?v=949591398"
+    },
+    {
+     "type": "photo",
+     "file": "photo10-special-banner-gujarati.949591403.jpg",
+     "title": "Special banner gujarati",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo10-special-banner-gujarati.jpg?v=949591403",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/photo10-special-banner-gujarati.thumb.jpg?v=949591405"
+    },
+    {
+     "type": "video",
+     "file": "reel01-good-morning-gujarati.949591407.mp4",
+     "title": "Good morning gujarati",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel01-good-morning-gujarati.mp4?v=949591407",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel01-good-morning-gujarati.thumb.jpg?v=949591422"
+    },
+    {
+     "type": "video",
+     "file": "reel02-good-morning-hindi.949591467.mp4",
+     "title": "Good morning hindi",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel02-good-morning-hindi.mp4?v=949591467",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel02-good-morning-hindi.thumb.jpg?v=949591491"
+    },
+    {
+     "type": "video",
+     "file": "reel03-good-morning-english.949591493.mp4",
+     "title": "Good morning english",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel03-good-morning-english.mp4?v=949591493",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel03-good-morning-english.thumb.jpg?v=949591500"
+    },
+    {
+     "type": "video",
+     "file": "reel10-special-banner-gujarati.949591526.mp4",
+     "title": "Special banner gujarati",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel10-special-banner-gujarati.mp4?v=949591526",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2026-12-27/reel10-special-banner-gujarati.thumb.jpg?v=949591550"
+    }
+   ]
+  },
   {
    "date": "2026-12-26",
    "items": [
