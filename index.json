@@ -1,6 +1,67 @@
 {
- "updated": "2026-12-31T01:16:11Z",
+ "updated": "2027-01-01T01:12:59Z",
  "days": [
+  {
+   "date": "2027-01-01",
+   "items": [
+    {
+     "type": "photo",
+     "file": "photo01-new-year-2027-gujarati.981117179.jpg",
+     "title": "New year 2027 gujarati",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo01-new-year-2027-gujarati.jpg?v=981117179",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo01-new-year-2027-gujarati.thumb.jpg?v=981117186"
+    },
+    {
+     "type": "photo",
+     "file": "photo02-new-year-2027-hindi.981117180.jpg",
+     "title": "New year 2027 hindi",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo02-new-year-2027-hindi.jpg?v=981117180",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo02-new-year-2027-hindi.thumb.jpg?v=981117185"
+    },
+    {
+     "type": "photo",
+     "file": "photo03-new-year-2027-english.981117181.jpg",
+     "title": "New year 2027 english",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo03-new-year-2027-english.jpg?v=981117181",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo03-new-year-2027-english.thumb.jpg?v=981117217"
+    },
+    {
+     "type": "photo",
+     "file": "photo10-special-banner-english.981117224.jpg",
+     "title": "Special banner english",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo10-special-banner-english.jpg?v=981117224",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/photo10-special-banner-english.thumb.jpg?v=981117218"
+    },
+    {
+     "type": "video",
+     "file": "reel01-new-year-2027-gujarati.981117228.mp4",
+     "title": "New year 2027 gujarati",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel01-new-year-2027-gujarati.mp4?v=981117228",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel01-new-year-2027-gujarati.thumb.jpg?v=981117281"
+    },
+    {
+     "type": "video",
+     "file": "reel02-new-year-2027-hindi.981117283.mp4",
+     "title": "New year 2027 hindi",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel02-new-year-2027-hindi.mp4?v=981117283",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel02-new-year-2027-hindi.thumb.jpg?v=981117294"
+    },
+    {
+     "type": "video",
+     "file": "reel03-new-year-2027-english.981117292.mp4",
+     "title": "New year 2027 english",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel03-new-year-2027-english.mp4?v=981117292",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel03-new-year-2027-english.thumb.jpg?v=981117319"
+    },
+    {
+     "type": "video",
+     "file": "reel10-special-banner-english.981117334.mp4",
+     "title": "Special banner english",
+     "url": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel10-special-banner-english.mp4?v=981117334",
+     "thumb": "https://github.com/harshbhagat186-ux/Chhatrapati-ads/releases/download/2027-01-01/reel10-special-banner-english.thumb.jpg?v=981117344"
+    }
+   ]
+  },
   {
    "date": "2026-12-31",
    "items": [
